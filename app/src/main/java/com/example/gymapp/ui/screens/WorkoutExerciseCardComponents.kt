@@ -56,6 +56,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -77,10 +78,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import android.os.SystemClock
 import com.example.gymapp.util.NormalizedWeightEdit
+import com.example.gymapp.util.NumberFieldFocus
 import com.example.gymapp.util.normalizeRepsEdit
 import com.example.gymapp.util.normalizeWeightEdit
-import com.example.gymapp.util.parseRepsInputOrNull
-import com.example.gymapp.util.parseWeightInputOrNull
 import com.example.gymapp.util.resolveRepsFieldCommit
 import com.example.gymapp.util.resolveWeightFieldCommit
 import androidx.compose.ui.Alignment
@@ -1223,7 +1223,6 @@ internal fun SetWeightField(
         textAlign = TextAlign.End,
         keyboardType = KeyboardType.Decimal,
         visualTransformation = decimalSeparatorTransformation,
-        isValid = { parseWeightInputOrNull(it) != null },
         commit = ::resolveWeightFieldCommit,
         normalize = { _, text, start, end -> normalizeWeightEdit(text, start, end) }
     )
@@ -1250,7 +1249,6 @@ private fun SetRepsField(
         textAlign = textAlign,
         keyboardType = KeyboardType.Number,
         visualTransformation = VisualTransformation.None,
-        isValid = { parseRepsInputOrNull(it) != null },
         commit = ::resolveRepsFieldCommit,
         normalize = ::normalizeRepsEdit,
         modifier = modifier,
@@ -1260,7 +1258,8 @@ private fun SetRepsField(
 
 /**
  * Inline numeric value: plain text until focused, then underlined with the whole value selected.
- * Text that fails [isValid] when focus leaves is replaced by what [commit] returns for it.
+ * When the field loses focus or leaves composition, its text is replaced by what [commit] returns for
+ * it, given the value to restore (see [NumberFieldFocus]).
  */
 @OptIn(ExperimentalFoundationApi::class, FlowPreview::class)
 @Composable
@@ -1273,7 +1272,6 @@ private fun SetNumberField(
     textAlign: TextAlign,
     keyboardType: KeyboardType,
     visualTransformation: VisualTransformation,
-    isValid: (String) -> Boolean,
     commit: (text: String, lastValid: String?) -> String,
     normalize: (previous: String, text: String, selectionStart: Int, selectionEnd: Int) -> NormalizedWeightEdit,
     modifier: Modifier = Modifier,
@@ -1282,20 +1280,25 @@ private fun SetNumberField(
     val focusManager = LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    // Last valid text: a field left blank or unparseable reverts to it instead of becoming 0.
-    val lastValid = remember { arrayOfNulls<String>(1) }
-    if (isValid(value)) lastValid[0] = value
+    // Non-null from focus gain until the commit: a field left blank or unparseable reverts to the
+    // value it had then instead of becoming 0.
+    val focus = remember { arrayOfNulls<NumberFieldFocus>(1) }
+    focus[0] = focus[0]?.observed(value) ?: if (focused) NumberFieldFocus(value) else null
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
-    val wasFocused = remember { booleanArrayOf(false) }
+    fun commitFocus() {
+        val session = focus[0] ?: return
+        focus[0] = null
+        val committed = commit(currentValue, session.restoreTo)
+        if (committed != currentValue) currentOnValueChange(committed)
+    }
     LaunchedEffect(focused) {
-        if (focused) {
-            wasFocused[0] = true
-        } else if (wasFocused[0]) {
-            wasFocused[0] = false
-            val committed = commit(currentValue, lastValid[0])
-            if (committed != currentValue) currentOnValueChange(committed)
-        }
+        if (!focused) commitFocus()
+    }
+    // Removed while focused (voice line, scroll): no focus loss arrives. [onValueChange] is this
+    // set's own callback; where it is index based, a removed row's index no longer exists.
+    DisposableEffect(Unit) {
+        onDispose { commitFocus() }
     }
     val primary = MaterialTheme.colorScheme.primary
     val style = TextStyle(
@@ -1361,7 +1364,10 @@ private fun SetNumberField(
                     composition = if (normalized.text == edit.text) edit.composition else null
                 )
                 selectAllUntil = 0L
-                if (normalized.text != currentValue) currentOnValueChange(normalized.text)
+                if (normalized.text != currentValue) {
+                    focus[0] = (focus[0] ?: NumberFieldFocus(currentValue)).typed(normalized.text)
+                    currentOnValueChange(normalized.text)
+                }
             }
         },
         enabled = enabled,

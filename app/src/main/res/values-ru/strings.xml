@@ -514,7 +514,7 @@
     <string name="training_split_full_body">Всё тело</string>
     <string name="training_split_push_pull_legs">Жим/тяга/ноги</string>
     <string name="training_split_custom">Своя</string>
-    <string name="training_goal_aesthetic_fat_loss">Похудение и рельеф</string>
+    <string name="training_goal_aesthetic_fat_loss">Рельеф</string>
     <string name="training_goal_muscle_gain">Набор мышц</string>
     <string name="training_goal_strength">Сила</string>
     <string name="training_goal_balanced">Баланс</string>

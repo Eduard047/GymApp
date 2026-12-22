@@ -74,6 +74,28 @@ internal fun normalizeRepsEdit(
     return if (accepted) normalized else NormalizedWeightEdit(previous, previous.length, previous.length)
 }
 
+/**
+ * One focus of a number field: [restoreTo] is what the field returns to (through
+ * [resolveWeightFieldCommit] / [resolveRepsFieldCommit]) when it is left blank or invalid. It is the
+ * value at focus gain, or a later one set from outside (stepper, voice, 'previous' caption); the
+ * field's own edits never move it.
+ */
+internal data class NumberFieldFocus(
+    val restoreTo: String,
+    private val seen: String = restoreTo,
+    private val typed: List<String> = emptyList()
+) {
+    /** The field itself sent [text] as the new value. */
+    fun typed(text: String): NumberFieldFocus = copy(typed = typed + text)
+
+    /** [value] is what the field shows now; one it did not send itself was set from outside. */
+    fun observed(value: String): NumberFieldFocus {
+        if (value == seen) return this
+        val own = typed.indexOf(value)
+        return if (own >= 0) copy(seen = value, typed = typed.drop(own + 1)) else NumberFieldFocus(value)
+    }
+}
+
 private val LEADING_ZEROS = Regex("^0+(?=[0-9])")
 
 private const val MAX_WEIGHT_INPUT_LENGTH = 64

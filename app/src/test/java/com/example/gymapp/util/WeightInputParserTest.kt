@@ -103,4 +103,22 @@ class WeightInputParserTest {
         assertEquals(NormalizedWeightEdit("8", 1, 1), normalizeRepsEdit("8", "-8", 1, 1))
         assertEquals(NormalizedWeightEdit("8", 1, 1), normalizeRepsEdit("8", "99999999999999999999", 20, 20))
     }
+
+    @Test
+    fun clearedFieldReturnsToTheValueItHadOnFocus() {
+        val weight = NumberFieldFocus("60").typed("6").observed("6").typed("").observed("")
+        assertEquals("60", resolveWeightFieldCommit("", weight.restoreTo))
+        assertEquals("8", resolveWeightFieldCommit("8", NumberFieldFocus("60").typed("").typed("8").restoreTo))
+        val reps = NumberFieldFocus("8").typed("0").observed("0")
+        assertEquals("8", resolveRepsFieldCommit("0", reps.restoreTo))
+    }
+
+    @Test
+    fun valueSetFromOutsideBecomesTheOneToReturnTo() {
+        val stepped = NumberFieldFocus("60").observed("62.5").typed("").observed("")
+        assertEquals("62.5", resolveWeightFieldCommit("", stepped.restoreTo))
+        // Own edits that reach the screen late are still not taken for outside changes.
+        val late = NumberFieldFocus("60").typed("6").typed("").observed("6").observed("")
+        assertEquals("60", late.restoreTo)
+    }
 }
