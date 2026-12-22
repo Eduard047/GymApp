@@ -78,6 +78,7 @@ internal fun ProgressHubScreen(
     onPreviousExerciseMonth: () -> Unit,
     onCurrentExerciseMonth: () -> Unit,
     onNextExerciseMonth: () -> Unit,
+    onShowLatestExerciseMonth: () -> Unit,
     onPreviousOverviewMonth: () -> Unit,
     onCurrentOverviewMonth: () -> Unit,
     onNextOverviewMonth: () -> Unit,
@@ -241,6 +242,7 @@ internal fun ProgressHubScreen(
                 onCurrentMonth = onCurrentExerciseMonth,
                 onNextMonth = onNextExerciseMonth,
                 onStartWorkout = onStartWorkout,
+                onShowLatestDataMonth = onShowLatestExerciseMonth,
                 modifier = Modifier.fillMaxSize()
             )
 

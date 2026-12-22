@@ -1,5 +1,7 @@
 package com.example.gymapp.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -119,6 +121,7 @@ internal fun ExerciseDetailScreen(
     onEditWeightSteps: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onStartWorkout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val horizontalPadding = adaptiveScreenHorizontalPadding()
@@ -242,15 +245,27 @@ internal fun ExerciseDetailScreen(
                 val allTitle = stringResource(R.string.exercise_detail_history_all)
                 val secondary = MaterialTheme.colorScheme.onSurfaceVariant
                 val accent = MaterialTheme.colorScheme.primary
-                GroupedSection(header = stringResource(R.string.exercise_card_history)) {
-                    if (sessions.isEmpty()) {
-                        row(emptyTitle, titleColor = secondary)
-                    } else {
-                        historyRows.forEach { (date, sets, best) ->
-                            row(date, subtitle = sets, value = best)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GroupedSection(header = stringResource(R.string.exercise_card_history)) {
+                        if (sessions.isEmpty()) {
+                            row(emptyTitle, titleColor = secondary)
+                        } else {
+                            historyRows.forEach { (date, sets, best) ->
+                                row(date, subtitle = sets, value = best)
+                            }
+                            if (sessions.size > DETAIL_HISTORY_PREVIEW_SESSIONS) {
+                                row(allTitle, titleColor = accent, chevron = true, onClick = onShowAllHistory)
+                            }
                         }
-                        if (sessions.size > DETAIL_HISTORY_PREVIEW_SESSIONS) {
-                            row(allTitle, titleColor = accent, chevron = true, onClick = onShowAllHistory)
+                    }
+                    if (sessions.isEmpty()) {
+                        Button(
+                            onClick = onStartWorkout,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                        ) {
+                            Text(stringResource(R.string.action_start_workout))
                         }
                     }
                 }

@@ -35,7 +35,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -106,6 +109,8 @@ data class ExerciseProgressUiState(
     val selectedExerciseId: Long? = null,
     val selectedExerciseName: String? = null,
     val history: List<ExerciseHistoryEntry> = emptyList(),
+    /** Offset of the newest month with sets of the selected exercise; null when it has no history. */
+    val latestDataMonthOffset: Int? = null,
     val progressPoints: List<ExerciseProgressPoint> = emptyList(),
     val bestWeight: Double? = null,
     val averageWeight: Double? = null,
@@ -139,6 +144,20 @@ internal fun progressMuscleIntensities(
 
 /** Month offsets are 0 (current) or negative; the next month never goes into the future. */
 internal fun nextProgressMonthOffset(current: Int): Int = (current + 1).coerceAtMost(0)
+
+/**
+ * Month offset (0 or negative) of the newest month that has a session, or null when there is none.
+ * Sessions dated after [currentMonth] are ignored because the screen cannot show future months.
+ */
+internal fun latestProgressDataMonthOffset(
+    sessionDates: List<Long>,
+    currentMonth: YearMonth,
+    zoneId: ZoneId
+): Int? = sessionDates
+    .map { YearMonth.from(Instant.ofEpochMilli(it).atZone(zoneId)) }
+    .filter { !it.isAfter(currentMonth) }
+    .maxOrNull()
+    ?.let { ChronoUnit.MONTHS.between(currentMonth, it).toInt() }
 
 /** "100 kg" / "102.5 kg": 0-1 fraction digits in the app locale, like iOS. */
 internal fun formatProgressWeightLabel(weight: Double, locale: Locale, unit: String): String {
@@ -535,6 +554,11 @@ class ExerciseProgressViewModel(
             selectedExerciseId = selectedId,
             selectedExerciseName = selectedExerciseName,
             history = history,
+            latestDataMonthOffset = latestProgressDataMonthOffset(
+                sessionDates = fullHistory.map { it.sessionDate },
+                currentMonth = YearMonth.now(zoneId),
+                zoneId = zoneId
+            ),
             progressPoints = progressPoints,
             bestWeight = bestWeight,
             averageWeight = averageWeight,
@@ -588,6 +612,10 @@ class ExerciseProgressViewModel(
 
     fun currentMonth() {
         monthOffset.value = 0
+    }
+
+    fun showLatestDataMonth() {
+        uiState.value.latestDataMonthOffset?.let { monthOffset.value = it }
     }
 
     private fun List<ExerciseHistoryEntry>.toProgressPoints(): List<ExerciseProgressPoint> =

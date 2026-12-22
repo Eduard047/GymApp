@@ -98,7 +98,8 @@ fun ExerciseProgressScreen(
     onCurrentMonth: () -> Unit,
     onNextMonth: () -> Unit,
     modifier: Modifier = Modifier,
-    onStartWorkout: () -> Unit = {}
+    onStartWorkout: () -> Unit = {},
+    onShowLatestDataMonth: () -> Unit = {}
 ) {
     val screenHorizontalPadding = adaptiveScreenHorizontalPadding()
     val selectedRawExerciseName = uiState.selectedExerciseName
@@ -212,9 +213,27 @@ fun ExerciseProgressScreen(
 
                 if (sessionGroups.isEmpty()) {
                     item {
+                        val latestOffset = uiState.latestDataMonthOffset
+                        val hasOtherMonth = latestOffset != null && latestOffset != uiState.monthOffset
                         EmptyStatePanel(
-                            title = stringResource(R.string.progress_empty_month_title),
-                            supporting = stringResource(R.string.progress_empty_month_text),
+                            title = stringResource(
+                                if (hasOtherMonth) {
+                                    R.string.progress_empty_other_month_title
+                                } else {
+                                    R.string.progress_empty_month_title
+                                }
+                            ),
+                            supporting = if (hasOtherMonth) {
+                                null
+                            } else {
+                                stringResource(R.string.progress_empty_month_text)
+                            },
+                            actionLabel = if (hasOtherMonth) {
+                                stringResource(R.string.progress_show_latest_data_month)
+                            } else {
+                                null
+                            },
+                            onAction = onShowLatestDataMonth,
                             icon = Icons.AutoMirrored.Filled.ShowChart,
                             modifier = Modifier.fillMaxWidth()
                         )

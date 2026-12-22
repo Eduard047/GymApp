@@ -1018,6 +1018,7 @@ fun ExerciseListScreen(
     onDismissHistory: () -> Unit,
     onToggleFavorite: (ExerciseEntity) -> Unit,
     onRetryLoad: () -> Unit = {},
+    onStartWorkout: () -> Unit = {},
     modifier: Modifier = Modifier,
     /** Height of the floating tab bar the list scrolls under; added to the last item's bottom padding. */
     bottomContentInset: Dp = 0.dp
@@ -1175,6 +1176,9 @@ fun ExerciseListScreen(
 
         if (filteredExercises.isEmpty()) {
             item {
+                val trimmedQuery = searchQuery.trim()
+                val hasQuery = trimmedQuery.isNotEmpty()
+                val hasFilters = favoritesOnly || bodyFilter != ExerciseBodyFilter.All || muscleFilter != null
                 EmptyStatePanel(
                     title = if (uiState.exercises.isEmpty()) {
                         stringResource(R.string.empty_exercises)
@@ -1186,12 +1190,29 @@ fun ExerciseListScreen(
                     } else {
                         stringResource(R.string.exercise_search_no_results_supporting)
                     },
-                    actionLabel = if (uiState.exercises.isEmpty()) {
-                        stringResource(R.string.action_add_exercise)
+                    actionLabel = when {
+                        hasQuery -> formattedStringResource(R.string.exercise_search_create, trimmedQuery)
+                        uiState.exercises.isEmpty() -> stringResource(R.string.action_add_exercise)
+                        else -> null
+                    },
+                    onAction = {
+                        if (hasQuery) {
+                            onNameChange(trimmedQuery.take(WorkoutDataLimits.MAX_EXERCISE_NAME_LENGTH))
+                        }
+                        isAddExerciseOpen = true
+                    },
+                    actionMaxLines = if (hasQuery) 1 else Int.MAX_VALUE,
+                    secondaryActionLabel = if (hasQuery || hasFilters) {
+                        stringResource(R.string.exercise_search_clear_filters)
                     } else {
                         null
                     },
-                    onAction = { isAddExerciseOpen = true }
+                    onSecondaryAction = {
+                        searchQuery = ""
+                        favoritesOnly = false
+                        bodyFilter = ExerciseBodyFilter.All
+                        muscleFilter = null
+                    }
                 )
             }
         } else {
@@ -1317,6 +1338,7 @@ fun ExerciseListScreen(
             onEditWeightSteps = { onEditExerciseLoadProfile(selectedExercise) },
             onEdit = { onStartRenameExercise(selectedExercise) },
             onDelete = { onDeleteExercise(selectedExercise) },
+            onStartWorkout = onStartWorkout,
             modifier = modifier
         )
         if (showFullHistory) {
@@ -1332,6 +1354,10 @@ fun ExerciseListScreen(
                     onEditExerciseMapping = {
                         showFullHistory = false
                         onEditExerciseMapping(selectedExerciseName)
+                    },
+                    onStartWorkout = {
+                        showFullHistory = false
+                        onStartWorkout()
                     }
                 )
             }
@@ -2759,7 +2785,8 @@ private fun ExerciseHistoryBottomSheetContent(
     exerciseName: String,
     history: List<ExerciseHistoryEntry>,
     exerciseMediaOwnerKey: String,
-    onEditExerciseMapping: () -> Unit
+    onEditExerciseMapping: () -> Unit,
+    onStartWorkout: () -> Unit
 ) {
     val context = LocalContext.current
     val languageTag = currentAppLanguageTag()
@@ -2883,7 +2910,9 @@ private fun ExerciseHistoryBottomSheetContent(
             item {
                 EmptyStatePanel(
                     title = stringResource(R.string.exercise_history_empty),
-                    supporting = stringResource(R.string.exercise_history_empty_supporting)
+                    supporting = stringResource(R.string.exercise_history_empty_supporting),
+                    actionLabel = stringResource(R.string.action_start_workout),
+                    onAction = onStartWorkout
                 )
             }
             return@LazyColumn

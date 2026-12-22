@@ -332,7 +332,7 @@
     <string name="auth_error_invalid_credentials">Email or password is incorrect.</string>
     <string name="auth_error_email_unconfirmed">Confirm your email first, then log in.</string>
     <string name="auth_error_cloud_unavailable">Cloud login is temporarily unavailable. Try again later.</string>
-    <string name="auth_error_connection">Cloud request failed. Check your connection and try again.</string>
+    <string name="auth_error_connection">Couldn\'t reach the server. Check your internet and try again.</string>
     <string name="auth_error_password_policy">Password must contain at least 6 characters and fit within 72 UTF-8 bytes.</string>
     <string name="auth_error_weak_password">The new password does not meet the server password policy.</string>
     <string name="auth_error_display_name_characters">Display name can use letters, numbers, spaces, dot, dash and underscore.</string>
@@ -390,8 +390,8 @@
     <string name="cloud_sync_conflict">Workout sync needs your choice.</string>
     <string name="cloud_sync_save_failed">Cloud changes could not be saved safely. Automatic upload is paused.</string>
     <string name="cloud_sync_account_changed">Cloud account changed while confirming synchronization. Automatic upload is paused.</string>
-    <string name="cloud_sync_baseline_failed">The cloud synchronization baseline could not be saved. Automatic upload is paused.</string>
-    <string name="cloud_sync_round_trip_failed">Cloud state could not be verified safely. Automatic upload is paused.</string>
+    <string name="cloud_sync_baseline_failed">Couldn\'t record this sync on your phone. Your workouts are still on the phone, but automatic upload is paused. Try syncing again.</string>
+    <string name="cloud_sync_round_trip_failed">Couldn\'t confirm that the workouts on this phone match the cloud. Automatic upload is paused so the cloud copy isn\'t overwritten. Try syncing again.</string>
     <string name="cloud_sync_conflict_title">Which workout history should GymApp keep?</string>
     <string name="cloud_sync_conflict_description">This phone and the cloud contain different changes. Nothing has been deleted or overwritten.</string>
     <string name="cloud_sync_conflict_backup_hint">Not sure? Back up this phone first, then return here and choose.</string>
@@ -899,6 +899,8 @@
     <string name="progress_empty_text">Finish a workout to unlock your calendar, muscle map, and exercise trends.</string>
     <string name="progress_empty_month_title">No progress this month</string>
     <string name="progress_empty_month_text">Log sets for the selected exercise to unlock trends.</string>
+    <string name="progress_empty_other_month_title">No sets this month</string>
+    <string name="progress_show_latest_data_month">Show latest month with data</string>
     <string name="progress_spotlight_subtitle">%1$s in the selected month.</string>
     <string name="missions_period_group">Mission period</string>
     <string name="missions_level_summary">Level %1$d · %2$s · %3$s XP</string>
@@ -1471,6 +1473,8 @@
     <string name="exercise_picker_create_error_limit">You\'ve reached the exercise limit.</string>
     <string name="exercise_search_no_results">No matching exercises</string>
     <string name="exercise_search_no_results_supporting">Try another name, body area, or muscle group.</string>
+    <string name="exercise_search_create">Create “%1$s”</string>
+    <string name="exercise_search_clear_filters">Clear filters</string>
     <plurals name="exercise_search_result_count">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>

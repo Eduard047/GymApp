@@ -4339,6 +4339,11 @@ internal fun GymAppRoot(
                                 onDismissHistory = viewModel::closeExerciseHistory,
                                 onToggleFavorite = viewModel::toggleFavorite,
                                 onRetryLoad = viewModel::retryLoad,
+                                onStartWorkout = {
+                                    navController.navigate(
+                                        if (activeWorkout != null) AppDestination.ActiveWorkout.route else AppDestination.AddWorkout.route
+                                    )
+                                },
                                 modifier = Modifier.fillMaxSize(),
                                 bottomContentInset = tabBarInset
                             )
@@ -4388,6 +4393,7 @@ internal fun GymAppRoot(
                                 onPreviousExerciseMonth = progressViewModel::previousMonth,
                                 onCurrentExerciseMonth = progressViewModel::currentMonth,
                                 onNextExerciseMonth = progressViewModel::nextMonth,
+                                onShowLatestExerciseMonth = progressViewModel::showLatestDataMonth,
                                 onPreviousOverviewMonth = overviewViewModel::previousMonth,
                                 onCurrentOverviewMonth = overviewViewModel::currentMonth,
                                 onNextOverviewMonth = overviewViewModel::nextMonth,

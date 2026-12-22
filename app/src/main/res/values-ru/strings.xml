@@ -344,7 +344,7 @@
     <string name="auth_error_invalid_credentials">Неверная электронная почта или пароль.</string>
     <string name="auth_error_email_unconfirmed">Сначала подтверди электронную почту, а затем войди.</string>
     <string name="auth_error_cloud_unavailable">Облачный вход временно недоступен. Повторите попытку позже.</string>
-    <string name="auth_error_connection">Не удалось выполнить облачный запрос. Проверьте подключение и повторите попытку.</string>
+    <string name="auth_error_connection">Не получилось связаться с сервером. Проверьте интернет и повторите.</string>
     <string name="auth_error_password_policy">Пароль должен содержать не менее 6 символов и занимать не более 72 байт в UTF-8.</string>
     <string name="auth_error_weak_password">Новый пароль не соответствует требованиям сервера.</string>
     <string name="auth_error_display_name_characters">В имени разрешены буквы, цифры, пробелы, точка, дефис и подчёркивание.</string>
@@ -402,8 +402,8 @@
     <string name="cloud_sync_conflict">Нужно выбрать историю тренировок.</string>
     <string name="cloud_sync_save_failed">Не удалось безопасно сохранить облачные изменения. Автоматическая отправка приостановлена.</string>
     <string name="cloud_sync_account_changed">Облачный аккаунт изменился во время подтверждения синхронизации. Автоматическая отправка приостановлена.</string>
-    <string name="cloud_sync_baseline_failed">Не удалось сохранить базовое состояние облачной синхронизации. Автоматическая отправка приостановлена.</string>
-    <string name="cloud_sync_round_trip_failed">Не удалось безопасно проверить облачное состояние. Автоматическая отправка приостановлена.</string>
+    <string name="cloud_sync_baseline_failed">Не удалось отметить на телефоне, что синхронизация прошла. Тренировки на телефоне сохранены, но автоматическая отправка приостановлена. Повторите синхронизацию.</string>
+    <string name="cloud_sync_round_trip_failed">Не удалось убедиться, что тренировки на телефоне и в облаке совпадают. Автоматическая отправка приостановлена, чтобы не перезаписать копию в облаке. Повторите синхронизацию.</string>
     <string name="cloud_sync_conflict_title">Какие тренировки сохранить?</string>
     <string name="cloud_sync_conflict_description">На этом телефоне и в облаке разные изменения. Пока ничего не удалено и не перезаписано.</string>
     <string name="cloud_sync_conflict_backup_hint">Не уверен? Сначала сохрани приватную резервную копию этого телефона, затем вернись сюда и выбери.</string>
@@ -955,6 +955,8 @@
     <string name="progress_empty_text">Завершите тренировку, чтобы открыть календарь, карту мышц и динамику упражнений.</string>
     <string name="progress_empty_month_title">В этом месяце прогресса пока нет</string>
     <string name="progress_empty_month_text">Запишите подходы выбранного упражнения, чтобы открыть тренды.</string>
+    <string name="progress_empty_other_month_title">За этот месяц записей нет</string>
+    <string name="progress_show_latest_data_month">Показать последний месяц с записями</string>
     <string name="progress_spotlight_subtitle">%1$s в выбранном месяце.</string>
     <string name="missions_period_group">Период миссий</string>
     <string name="missions_level_summary">Уровень %1$d · %2$s · %3$s XP</string>
@@ -1565,6 +1567,8 @@
     <string name="exercise_picker_create_error_limit">Достигнут лимит упражнений.</string>
     <string name="exercise_search_no_results">Упражнений не найдено</string>
     <string name="exercise_search_no_results_supporting">Попробуйте другое название, часть тела или группу мышц.</string>
+    <string name="exercise_search_create">Создать «%1$s»</string>
+    <string name="exercise_search_clear_filters">Сбросить фильтры</string>
     <plurals name="exercise_search_result_count">
         <item quantity="one">Упражнений: %1$d</item>
         <item quantity="few">Упражнений: %1$d</item>

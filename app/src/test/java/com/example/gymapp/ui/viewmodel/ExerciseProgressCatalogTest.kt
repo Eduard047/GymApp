@@ -88,4 +88,20 @@ class ExerciseProgressCatalogTest {
         reps = 10,
         setOrderIndex = 0
     )
+
+    @Test
+    fun latestDataMonthOffsetPicksTheNewestMonthWithSessions() {
+        val zone = java.time.ZoneOffset.UTC
+        val current = java.time.YearMonth.of(2026, 3)
+        fun at(year: Int, month: Int) =
+            java.time.LocalDate.of(year, month, 15).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        // The newest month wins whether the shown month is before or after it.
+        assertEquals(-2, latestProgressDataMonthOffset(listOf(at(2025, 11), at(2026, 1), at(2025, 6)), current, zone))
+        assertEquals(0, latestProgressDataMonthOffset(listOf(at(2026, 3), at(2026, 1)), current, zone))
+        assertEquals(-15, latestProgressDataMonthOffset(listOf(at(2024, 12)), current, zone))
+        // Future-dated sessions cannot be shown, and no history means no month.
+        assertEquals(-1, latestProgressDataMonthOffset(listOf(at(2026, 5), at(2026, 2)), current, zone))
+        assertEquals(null, latestProgressDataMonthOffset(emptyList(), current, zone))
+    }
 }

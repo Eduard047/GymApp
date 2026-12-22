@@ -344,7 +344,7 @@
     <string name="auth_error_invalid_credentials">Неправильна електронна пошта або пароль.</string>
     <string name="auth_error_email_unconfirmed">Спочатку підтвердь електронну пошту, а потім увійди.</string>
     <string name="auth_error_cloud_unavailable">Хмарний вхід тимчасово недоступний. Повторіть спробу пізніше.</string>
-    <string name="auth_error_connection">Не вдалося виконати хмарний запит. Перевірте з’єднання та повторіть спробу.</string>
+    <string name="auth_error_connection">Не вдалося зв’язатися із сервером. Перевірте інтернет і повторіть.</string>
     <string name="auth_error_password_policy">Пароль має містити щонайменше 6 символів і займати не більше 72 байтів у UTF-8.</string>
     <string name="auth_error_weak_password">Новий пароль не відповідає серверним вимогам.</string>
     <string name="auth_error_display_name_characters">В імені дозволені літери, цифри, пробіли, крапка, дефіс і підкреслення.</string>
@@ -402,8 +402,8 @@
     <string name="cloud_sync_conflict">Потрібно вибрати історію тренувань.</string>
     <string name="cloud_sync_save_failed">Не вдалося безпечно зберегти хмарні зміни. Автоматичне вивантаження призупинено.</string>
     <string name="cloud_sync_account_changed">Хмарний обліковий запис змінився під час підтвердження синхронізації. Автоматичне вивантаження призупинено.</string>
-    <string name="cloud_sync_baseline_failed">Не вдалося зберегти базовий стан хмарної синхронізації. Автоматичне вивантаження призупинено.</string>
-    <string name="cloud_sync_round_trip_failed">Не вдалося безпечно перевірити хмарний стан. Автоматичне вивантаження призупинено.</string>
+    <string name="cloud_sync_baseline_failed">Не вдалося позначити на телефоні, що синхронізація відбулася. Тренування на телефоні збережені, але автоматичне вивантаження призупинено. Повторіть синхронізацію.</string>
+    <string name="cloud_sync_round_trip_failed">Не вдалося переконатися, що тренування на телефоні та в хмарі збігаються. Автоматичне вивантаження призупинено, щоб не перезаписати копію в хмарі. Повторіть синхронізацію.</string>
     <string name="cloud_sync_conflict_title">Які тренування зберегти?</string>
     <string name="cloud_sync_conflict_description">На цьому телефоні та в хмарі різні зміни. Поки що нічого не видалено й не перезаписано.</string>
     <string name="cloud_sync_conflict_backup_hint">Не впевнений? Спочатку збережи приватну резервну копію цього телефона, потім повернися сюди та обери.</string>
@@ -955,6 +955,8 @@
     <string name="progress_empty_text">Завершіть тренування, щоб відкрити календар, карту м’язів і тренди вправ.</string>
     <string name="progress_empty_month_title">Немає прогресу за цей місяць</string>
     <string name="progress_empty_month_text">Додайте підходи для вибраної вправи, щоб відкрити тренди.</string>
+    <string name="progress_empty_other_month_title">За цей місяць записів немає</string>
+    <string name="progress_show_latest_data_month">Показати останній місяць із записами</string>
     <string name="progress_spotlight_subtitle">%1$s у вибраному місяці.</string>
     <string name="missions_period_group">Період місій</string>
     <string name="missions_level_summary">Рівень %1$d · %2$s · %3$s XP</string>
@@ -1565,6 +1567,8 @@
     <string name="exercise_picker_create_error_limit">Досягнуто ліміту вправ.</string>
     <string name="exercise_search_no_results">Вправ не знайдено</string>
     <string name="exercise_search_no_results_supporting">Спробуйте іншу назву, частину тіла або групу м’язів.</string>
+    <string name="exercise_search_create">Створити «%1$s»</string>
+    <string name="exercise_search_clear_filters">Скинути фільтри</string>
     <plurals name="exercise_search_result_count">
         <item quantity="one">Вправ: %1$d</item>
         <item quantity="few">Вправ: %1$d</item>

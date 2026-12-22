@@ -1,5 +1,6 @@
 package com.example.gymapp.ui.components
 
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -615,7 +616,10 @@ fun EmptyStatePanel(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    actionMaxLines: Int = Int.MAX_VALUE,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null
 ) {
     val centered = icon != null
     AppPanel(
@@ -656,7 +660,17 @@ fun EmptyStatePanel(
                         .fillMaxWidth()
                         .heightIn(min = GymSpacing.MinimumTouch)
                 ) {
-                    Text(actionLabel)
+                    Text(actionLabel, maxLines = actionMaxLines, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (!secondaryActionLabel.isNullOrBlank() && onSecondaryAction != null) {
+                TextButton(
+                    onClick = onSecondaryAction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = GymSpacing.MinimumTouch)
+                ) {
+                    Text(secondaryActionLabel)
                 }
             }
         }
