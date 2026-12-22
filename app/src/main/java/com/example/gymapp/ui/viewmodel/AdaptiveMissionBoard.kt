@@ -217,8 +217,8 @@ private fun dailyMissionCatalog(): List<DailyMissionTemplate> = buildList {
             unitUk = "вправ",
             titleEn = { "Balanced session" },
             titleUk = { "Збалансоване тренування" },
-            summaryEn = { "Train a realistic number of exercises today." },
-            summaryUk = { "Виконати реалістичну кількість вправ сьогодні." },
+            summaryEn = { "Do your target number of exercises today." },
+            summaryUk = { "Зробіть потрібну кількість вправ сьогодні." },
             progressSelector = { it.exerciseCount }
         )
     )
@@ -231,8 +231,8 @@ private fun dailyMissionCatalog(): List<DailyMissionTemplate> = buildList {
             unitUk = "підходів",
             titleEn = { "Quality sets" },
             titleUk = { "Якісні підходи" },
-            summaryEn = { "Complete a sustainable number of working sets today." },
-            summaryUk = { "Виконати реалістичну кількість робочих підходів сьогодні." },
+            summaryEn = { "Do your target number of sets today." },
+            summaryUk = { "Зробіть потрібну кількість підходів сьогодні." },
             progressSelector = { it.setCount }
         )
     )
@@ -324,8 +324,8 @@ private fun weeklyMissionCatalog(): List<WeeklyMissionTemplate> = buildList {
             unitUk = "днів",
             titleEn = { "Active days" },
             titleUk = { "Активні дні" },
-            summaryEn = { "Train on a realistic number of separate days this week." },
-            summaryUk = { "Тренуватися реалістичну кількість окремих днів цього тижня." },
+            summaryEn = { "Train on your target number of days this week." },
+            summaryUk = { "Тренуйтеся потрібну кількість днів цього тижня." },
             progressSelector = { it.activeDays }
         )
     )
@@ -470,8 +470,8 @@ private fun monthlyMissionCatalog(): List<MonthlyMissionTemplate> = buildList {
             unitUk = "підходів",
             titleEn = { "Sustainable sets" },
             titleUk = { "Сталий обсяг підходів" },
-            summaryEn = { "Accumulate a realistic number of working sets this month." },
-            summaryUk = { "Набрати реалістичну кількість робочих підходів цього місяця." },
+            summaryEn = { "Do your target number of sets this month." },
+            summaryUk = { "Зробіть потрібну кількість підходів цього місяця." },
             progressSelector = { it.setCount }
         )
     )

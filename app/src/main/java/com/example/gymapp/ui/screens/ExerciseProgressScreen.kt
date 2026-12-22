@@ -61,6 +61,7 @@ import com.example.gymapp.ui.components.ExerciseSpotlightCard
 import com.example.gymapp.ui.components.ExerciseTrendChartsCard
 import com.example.gymapp.ui.components.GymMonthNavigator
 import com.example.gymapp.ui.components.InfoPill
+import com.example.gymapp.ui.components.LoadingStatePanel
 import com.example.gymapp.ui.components.MetricTile
 import com.example.gymapp.ui.components.SectionTitle
 import com.example.gymapp.ui.components.rememberGymTrackedSwipe
@@ -167,15 +168,22 @@ fun ExerciseProgressScreen(
                 )
             }
 
-            item {
-                ExerciseSelectorCard(
-                    uiState = uiState,
-                    exerciseMediaOwnerKey = exerciseMediaOwnerKey,
-                    onSelectExercise = onSelectExercise
-                )
+            // Without a selection yet the selector would show a photo placeholder, so it waits too.
+            if (!uiState.isLoading || selectedDisplayExerciseName != null) {
+                item {
+                    ExerciseSelectorCard(
+                        uiState = uiState,
+                        exerciseMediaOwnerKey = exerciseMediaOwnerKey,
+                        onSelectExercise = onSelectExercise
+                    )
+                }
             }
 
-            if (selectedDisplayExerciseName == null) {
+            if (uiState.isLoading) {
+                item {
+                    LoadingStatePanel(modifier = Modifier.fillMaxWidth())
+                }
+            } else if (selectedDisplayExerciseName == null) {
                 item {
                     EmptyStatePanel(
                         title = stringResource(R.string.empty_exercises),

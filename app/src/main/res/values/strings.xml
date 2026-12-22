@@ -456,6 +456,7 @@
     <string name="focus_lens_volume">Volume</string>
     <string name="focus_lens_total_volume">Total volume</string>
     <string name="action_start_workout">Start workout</string>
+    <string name="workout_plan_start_needs_exercise">Add an exercise to start</string>
     <string name="shortcut_start_workout_short">Start workout</string>
     <string name="shortcut_start_workout_long">Start workout</string>
     <string name="action_continue_workout">Continue workout</string>

@@ -144,6 +144,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -2711,6 +2712,60 @@ private fun RecordedConfirmationBanner(
 }
 
 /**
+ * Set header: label and plates, the "previous" value, then the trash. The value stays in the row only
+ * when it fits there on one line; otherwise it takes a full-width line of its own, so it is never cut.
+ */
+@Composable
+private fun SetHeaderLayout(
+    leading: @Composable () -> Unit,
+    previous: @Composable () -> Unit,
+    trailing: @Composable () -> Unit
+) {
+    Layout(
+        contents = listOf(leading, previous, trailing),
+        modifier = Modifier.fillMaxWidth()
+    ) { (leadingMeasurables, previousMeasurables, trailingMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val gap = 8.dp.roundToPx()
+        val trash = trailingMeasurables.firstOrNull()?.measure(loose)
+        val trashWidth = trash?.width ?: 0
+        val label = leadingMeasurables.first().measure(
+            loose.copy(maxWidth = (width - trashWidth - gap).coerceAtLeast(0))
+        )
+        // Extra gap so a mistap on the "previous" value cannot hit the destructive trash.
+        val trashReserve = if (trash == null) 0 else trashWidth + gap * 2
+        val inlineSpace = (width - label.width - gap - trashReserve).coerceAtLeast(0)
+        val value = previousMeasurables.firstOrNull()
+        val inline = value != null &&
+            value.maxIntrinsicWidth(Constraints.Infinity) <= inlineSpace
+        val placedValue = value?.measure(
+            if (inline) loose.copy(maxWidth = inlineSpace) else loose.copy(minWidth = width)
+        )
+        val rowHeight = maxOf(
+            label.height,
+            trash?.height ?: 0,
+            if (inline) placedValue?.height ?: 0 else 0
+        )
+        val height = rowHeight + if (inline) 0 else placedValue?.height ?: 0
+        layout(width, height) {
+            label.placeRelative(0, (rowHeight - label.height) / 2)
+            trash?.placeRelative(width - trash.width, (rowHeight - trash.height) / 2)
+            placedValue?.let { placeable ->
+                if (inline) {
+                    placeable.placeRelative(
+                        width - trashReserve - placeable.width,
+                        (rowHeight - placeable.height) / 2
+                    )
+                } else {
+                    placeable.placeRelative(0, rowHeight)
+                }
+            }
+        }
+    }
+}
+
+/**
  * The current set: brand-tinted card with "Set N" + plate calculator + tappable "previous"
  * caption, one centered value line, two step capsules, then the mic + Log action row (or the
  * listening/typed voice states, see [rememberSetVoiceCommand]).
@@ -2793,8 +2848,6 @@ private fun CurrentSetCard(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val hasPrevious = caption != null && repeatWeight != null && repeatReps != null
-        // At large font scales the chip no longer fits beside the label, plates and trash: it takes its own line.
-        val stackPrevious = hasPrevious && LocalDensity.current.fontScale >= 1.3f
         val previousChip: @Composable () -> Unit = {
             if (caption != null && repeatWeight != null && repeatReps != null) {
 
@@ -2826,8 +2879,6 @@ private fun CurrentSetCard(
                     // One step below the "Set N" label, as on iPhone, so it fits beside the trash.
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .heightIn(min = GymSpacing.MinimumTouch)
                         .clickable(
@@ -2842,48 +2893,46 @@ private fun CurrentSetCard(
                         .wrapContentHeight(Alignment.CenterVertically)
                         .clearAndSetSemantics { contentDescription = captionDescription }
                 )
-                        }
+            }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = formattedStringResource(R.string.label_set, set.orderIndex + 1),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (showsPlateCalculator) {
-                PlateCalculatorButton(
-                    weight = com.example.gymapp.util.parseWeightInputOrNull(set.weightInput)
-                )
-            }
-            // The chip takes what is left after the label, plates and trash, so a long "previous"
-            // value shortens instead of squeezing the trash button below its 24dp glyph.
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (!stackPrevious) previousChip()
-            }
-            if (canDelete) {
-                // Extra gap so a mistap on the "previous" chip cannot hit the destructive trash.
-                if (!stackPrevious && hasPrevious) Spacer(modifier = Modifier.width(8.dp))
-                // Visible delete; the long-press menu on the card stays as the secondary path.
-                IconButton(
-                    onClick = onDelete,
-                    enabled = editorsEnabled,
-                    modifier = Modifier.size(48.dp)
+        SetHeaderLayout(
+            leading = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = GymIcons.Trash,
-                        contentDescription = deleteDescription,
-                        tint = MaterialTheme.colorScheme.error.copy(
-                            alpha = if (editorsEnabled) 1f else 0.38f
-                        )
+                    Text(
+                        text = formattedStringResource(R.string.label_set, set.orderIndex + 1),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary
                     )
+                    if (showsPlateCalculator) {
+                        PlateCalculatorButton(
+                            weight = com.example.gymapp.util.parseWeightInputOrNull(set.weightInput)
+                        )
+                    }
+                }
+            },
+            previous = { if (hasPrevious) previousChip() },
+            trailing = {
+                if (canDelete) {
+                    // Visible delete; the long-press menu on the card stays as the secondary path.
+                    IconButton(
+                        onClick = onDelete,
+                        enabled = editorsEnabled,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = GymIcons.Trash,
+                            contentDescription = deleteDescription,
+                            tint = MaterialTheme.colorScheme.error.copy(
+                                alpha = if (editorsEnabled) 1f else 0.38f
+                            )
+                        )
+                    }
                 }
             }
-        }
-        if (stackPrevious) previousChip()
+        )
         if (voice.phase == VoicePhase.Listening) {
             VoiceListeningValueLine(transcript = voice.partial)
         } else {

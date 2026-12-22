@@ -130,26 +130,26 @@ class AdaptiveMissionBoardSourceTest {
 
         val threeExercises = requireNotNull(catalog["daily-exercises-3"])
         assertEquals("Збалансоване тренування", threeExercises.titleUk)
-        assertEquals("Виконати реалістичну кількість вправ сьогодні.", threeExercises.summaryUk)
+        assertEquals("Зробіть потрібну кількість вправ сьогодні.", threeExercises.summaryUk)
         assertEquals("вправи", threeExercises.unitUk)
         assertEquals("упражнения", threeExercises.unitRu)
         assertEquals("Сбалансированная тренировка", RussianText.translate(threeExercises.titleEn))
         assertEquals(
-            "Выполнить реалистичное количество упражнений сегодня.",
+            "Сделайте нужное число упражнений сегодня.",
             RussianText.translate(threeExercises.summaryEn)
         )
 
         val eightSets = requireNotNull(catalog["daily-sets-8"])
         assertEquals("Якісні підходи", eightSets.titleUk)
         assertEquals(
-            "Виконати реалістичну кількість робочих підходів сьогодні.",
+            "Зробіть потрібну кількість підходів сьогодні.",
             eightSets.summaryUk
         )
         assertEquals("підходів", eightSets.unitUk)
         assertEquals("подходов", eightSets.unitRu)
         assertEquals("Качественные подходы", RussianText.translate(eightSets.titleEn))
         assertEquals(
-            "Выполнить реалистичное количество рабочих подходов сегодня.",
+            "Сделайте нужное число подходов сегодня.",
             RussianText.translate(eightSets.summaryEn)
         )
 

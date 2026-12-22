@@ -4,16 +4,16 @@ package com.example.gymapp.util
 object RussianText {
     private val exact = mapOf(
         "Abs" to "Пресс",
-        "Accumulate a realistic number of working sets this month." to
-            "Набрать реалистичное количество рабочих подходов в этом месяце.",
+        "Do your target number of sets this month." to
+            "Сделайте нужное число подходов в этом месяце.",
         "Active days" to "Активные дни",
         "Balanced session" to "Сбалансированная тренировка",
         "Build a typical recent week's number of working sets." to
             "Выполнить типичное для недавней недели количество рабочих подходов.",
         "Build on a sustainable recent month of workouts." to
             "Опираться на стабильный ритм тренировок недавнего месяца.",
-        "Complete a sustainable number of working sets today." to
-            "Выполнить реалистичное количество рабочих подходов сегодня.",
+        "Do your target number of sets today." to
+            "Сделайте нужное число подходов сегодня.",
         "Complete one workout today." to "Завершить одну тренировку сегодня.",
         "Match a sustainable recent workout rhythm this week." to
             "Поддержать на этой неделе стабильный ритм недавних тренировок.",
@@ -22,10 +22,10 @@ object RussianText {
         "Show up" to "Прийти на тренировку",
         "Steady sets" to "Стабильные подходы",
         "Sustainable sets" to "Стабильный объём подходов",
-        "Train a realistic number of exercises today." to
-            "Выполнить реалистичное количество упражнений сегодня.",
-        "Train on a realistic number of separate days this week." to
-            "Тренироваться реалистичное количество отдельных дней на этой неделе.",
+        "Do your target number of exercises today." to
+            "Сделайте нужное число упражнений сегодня.",
+        "Train on your target number of days this week." to
+            "Тренируйтесь нужное число дней на этой неделе.",
         "Weekly rhythm" to "Ритм недели",
         "Accumulate eight sets in a single day." to "Выполнить восемь подходов за один день.",
         "Accumulate fifty thousand total volume." to "Набрать общий объём 50 000.",

@@ -468,6 +468,7 @@
     <string name="focus_lens_volume">Объём</string>
     <string name="focus_lens_total_volume">Общий объём</string>
     <string name="action_start_workout">Начать тренировку</string>
+    <string name="workout_plan_start_needs_exercise">Добавьте упражнение, чтобы начать</string>
     <string name="shortcut_start_workout_short">Начать тренировку</string>
     <string name="shortcut_start_workout_long">Начать тренировку</string>
     <string name="action_continue_workout">Продолжить тренировку</string>
@@ -487,7 +488,7 @@
     <string name="add_workout_deload_applied">Разгрузка использует 90% последнего веса и прибавляет одно повторение.</string>
     <string name="training_settings_title">Настройки тренировок</string>
     <string name="training_settings_done">Готово</string>
-    <string name="training_settings_split">Сплит</string>
+    <string name="training_settings_split">Схема тренировок</string>
     <string name="training_settings_workouts_per_week">Тренировок в неделю</string>
     <string name="training_settings_edit">изменить</string>
     <string name="training_settings_edit_description">Изменить настройки тренировок</string>
@@ -513,7 +514,7 @@
     <string name="training_split_full_body">Всё тело</string>
     <string name="training_split_push_pull_legs">Жим/тяга/ноги</string>
     <string name="training_split_custom">Своя</string>
-    <string name="training_goal_aesthetic_fat_loss">Эстетика/сушка</string>
+    <string name="training_goal_aesthetic_fat_loss">Похудение и рельеф</string>
     <string name="training_goal_muscle_gain">Набор мышц</string>
     <string name="training_goal_strength">Сила</string>
     <string name="training_goal_balanced">Баланс</string>
@@ -896,7 +897,7 @@
     <string name="ranks_xp_to_next">%1$s\u00A0XP до «%2$s»</string>
     <string name="ranks_empty_title">Пока нет рангов</string>
     <string name="ranks_empty_supporting">Здесь появятся ранги, когда будет доступна шкала прогресса.</string>
-    <string name="activity_heatmap_title">Тепловая карта активности</string>
+    <string name="activity_heatmap_title">Календарь активности</string>
     <plurals name="activity_heatmap_active_days">
         <item quantity="one">%1$d активный день</item>
         <item quantity="few">%1$d активных дня</item>
@@ -1298,7 +1299,7 @@
     <string name="set_weight_reps_value">%1$s кг × %2$s</string>
 
     <string name="language_button">Язык</string>
-    <string name="settings_haptics_title">Тактильный отклик</string>
+    <string name="settings_haptics_title">Вибрация в приложении</string>
     <string name="keep_awake_setting_title">Не гасить экран на тренировке</string>
     <string name="rest_end_alert_setting_title">Сигнал конца отдыха</string>
     <string name="rest_end_alert_setting_subtitle">Вибрация, звук и уведомление, когда отдых закончился</string>
@@ -1807,7 +1808,7 @@
     <string name="support_tips_unavailable">Покупки сейчас недоступны.</string>
     <string name="support_tips_pending">Платёж ожидает подтверждения. Спасибо!</string>
     <string name="support_tips_error">Не удалось завершить покупку. Повторите позже.</string>
-    <string name="profile_friends_live_title">Друзья и live</string>
+    <string name="profile_friends_live_title">Друзья и совместные тренировки</string>
     <string name="profile_friends_live_requires_cloud">Нужен облачный аккаунт</string>
     <string name="profile_support_action">Поддержка</string>
     <string name="account_sheet_title">Аккаунт</string>

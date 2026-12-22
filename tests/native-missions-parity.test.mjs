@@ -22,17 +22,17 @@ const canonicalCopy = [
     enTitle: "Quality sets",
     ukTitle: "Якісні підходи",
     ruTitle: "Качественные подходы",
-    enDescription: "Complete a sustainable number of working sets today.",
-    ukDescription: "Виконати реалістичну кількість робочих підходів сьогодні.",
-    ruDescription: "Выполнить реалистичное количество рабочих подходов сегодня."
+    enDescription: "Do your target number of sets today.",
+    ukDescription: "Зробіть потрібну кількість підходів сьогодні.",
+    ruDescription: "Сделайте нужное число подходов сегодня."
   },
   {
     enTitle: "Balanced session",
     ukTitle: "Збалансоване тренування",
     ruTitle: "Сбалансированная тренировка",
-    enDescription: "Train a realistic number of exercises today.",
-    ukDescription: "Виконати реалістичну кількість вправ сьогодні.",
-    ruDescription: "Выполнить реалистичное количество упражнений сегодня."
+    enDescription: "Do your target number of exercises today.",
+    ukDescription: "Зробіть потрібну кількість вправ сьогодні.",
+    ruDescription: "Сделайте нужное число упражнений сегодня."
   },
   {
     enTitle: "Weekly rhythm",
@@ -46,9 +46,9 @@ const canonicalCopy = [
     enTitle: "Active days",
     ukTitle: "Активні дні",
     ruTitle: "Активные дни",
-    enDescription: "Train on a realistic number of separate days this week.",
-    ukDescription: "Тренуватися реалістичну кількість окремих днів цього тижня.",
-    ruDescription: "Тренироваться реалистичное количество отдельных дней на этой неделе."
+    enDescription: "Train on your target number of days this week.",
+    ukDescription: "Тренуйтеся потрібну кількість днів цього тижня.",
+    ruDescription: "Тренируйтесь нужное число дней на этой неделе."
   },
   {
     enTitle: "Steady sets",
@@ -70,9 +70,9 @@ const canonicalCopy = [
     enTitle: "Sustainable sets",
     ukTitle: "Сталий обсяг підходів",
     ruTitle: "Стабильный объём подходов",
-    enDescription: "Accumulate a realistic number of working sets this month.",
-    ukDescription: "Набрати реалістичну кількість робочих підходів цього місяця.",
-    ruDescription: "Набрать реалистичное количество рабочих подходов в этом месяце."
+    enDescription: "Do your target number of sets this month.",
+    ukDescription: "Зробіть потрібну кількість підходів цього місяця.",
+    ruDescription: "Сделайте нужное число подходов в этом месяце."
   }
 ];
 

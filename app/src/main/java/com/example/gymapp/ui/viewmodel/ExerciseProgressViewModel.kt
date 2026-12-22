@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -117,8 +118,38 @@ data class ExerciseProgressUiState(
     val spotlight: ExerciseProgressSpotlightUiModel = ExerciseProgressSpotlightUiModel(),
     val trendChart: ExerciseTrendChartUiModel = ExerciseTrendChartUiModel(),
     /** Record-breaking sets of the selected exercise over its whole history, newest first (max 50). */
-    val personalRecords: List<PersonalRecordEvent> = emptyList()
+    val personalRecords: List<PersonalRecordEvent> = emptyList(),
+    /** True until the selected exercise's history has arrived; no empty state may show meanwhile. */
+    val isLoading: Boolean = false
 )
+
+private data class ProgressMonthHistory(
+    val exerciseId: Long?,
+    val monthOffset: Int,
+    val month: List<ExerciseHistoryEntry> = emptyList(),
+    val previousMonth: List<ExerciseHistoryEntry> = emptyList()
+)
+
+private data class ProgressFullHistory(
+    val exerciseId: Long?,
+    val history: List<ExerciseHistoryEntry>
+)
+
+/**
+ * The history flows lag behind the selection, so a result only counts when it belongs to the selected
+ * exercise. A stale month without sets is still loading too: it must not read as "no progress".
+ */
+internal fun isProgressHistoryLoading(
+    exerciseCount: Int,
+    selectedId: Long?,
+    monthHistoryId: Long?,
+    fullHistoryId: Long?,
+    staleEmptyMonth: Boolean
+): Boolean = if (selectedId == null) {
+    exerciseCount > 0
+} else {
+    monthHistoryId != selectedId || fullHistoryId != selectedId || staleEmptyMonth
+}
 
 private data class ExerciseProgressCatalog(
     val exercises: List<ExerciseEntity>,
@@ -459,11 +490,13 @@ class ExerciseProgressViewModel(
     /** Set once the user picks an exercise, so the most-logged default stops following history. */
     private var userPickedExercise = false
 
-    private val exercises = repository.observeExercises().stateIn(
+    /** Null until the first database result, so "not loaded yet" never reads as "no exercises". */
+    private val storedExercises = repository.observeExercises().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
+        initialValue = null
     )
+    private val exercises = storedExercises.filterNotNull()
     /** One upstream of the whole-history join for this ViewModel; comparison runs off the main thread. */
     private val allExerciseHistoryFlow = repository.observeAllExerciseHistory()
         .distinctUntilChanged()
@@ -499,27 +532,29 @@ class ExerciseProgressViewModel(
         exerciseId to offset
     }.flatMapLatest { (exerciseId, offset) ->
         if (exerciseId == null) {
-            flowOf(emptyList<ExerciseHistoryEntry>() to emptyList())
+            flowOf(ProgressMonthHistory(exerciseId = null, monthOffset = offset))
         } else {
             combine(
                 repository.observeExerciseHistoryForMonth(exerciseId, offset),
                 repository.observeExerciseHistoryForMonth(exerciseId, offset - 1)
-            ) { month, previousMonth -> month to previousMonth }
+            ) { month, previousMonth ->
+                ProgressMonthHistory(exerciseId, offset, month, previousMonth)
+            }
         }
     }
 
     private val fullHistoryFlow = selectedExerciseId.flatMapLatest { exerciseId ->
         if (exerciseId == null) {
-            flowOf(emptyList())
+            flowOf(ProgressFullHistory(null, emptyList()))
         } else {
-            repository.observeExerciseHistory(exerciseId)
+            repository.observeExerciseHistory(exerciseId).map { ProgressFullHistory(exerciseId, it) }
         }
     }
 
     // The record replay walks the whole history, so it runs once per history change on Default and is
     // not repeated when only the month or language changes.
     private val fullHistoryWithRecordsFlow = fullHistoryFlow
-        .map { history -> history to personalRecordHistory(history) }
+        .map { full -> full to personalRecordHistory(full.history) }
         .flowOn(Dispatchers.Default)
 
     // Re-emits when the in-app language changes so spotlight/trend text and number formats follow it.
@@ -531,8 +566,10 @@ class ExerciseProgressViewModel(
         selectedExerciseId,
         localizedHistoryFlow,
         fullHistoryWithRecordsFlow
-    ) { offset, catalog, selectedId, (histories, tag), (fullHistory, personalRecords) ->
-        val (history, previousMonthHistory) = histories
+    ) { offset, catalog, selectedId, (histories, tag), (full, personalRecords) ->
+        val history = histories.month
+        val previousMonthHistory = histories.previousMonth
+        val fullHistory = full.history
         val textBuilder = ExerciseProgressTextBuilder(tag, zoneId)
         val exerciseList = catalog.exercises
         val selectedExerciseName = exerciseList.firstOrNull { it.id == selectedId }?.name
@@ -569,7 +606,14 @@ class ExerciseProgressViewModel(
                 previousMonthPoints = previousMonthHistory.toProgressPoints()
             ),
             trendChart = textBuilder.buildTrendChart(progressPoints),
-            personalRecords = personalRecords
+            personalRecords = personalRecords,
+            isLoading = isProgressHistoryLoading(
+                exerciseCount = exerciseList.size,
+                selectedId = selectedId,
+                monthHistoryId = histories.exerciseId,
+                fullHistoryId = full.exerciseId,
+                staleEmptyMonth = histories.monthOffset != offset && history.isEmpty()
+            )
         )
     }
 
@@ -578,7 +622,7 @@ class ExerciseProgressViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = ExerciseProgressUiState()
+            initialValue = ExerciseProgressUiState(isLoading = true)
         )
 
     init {

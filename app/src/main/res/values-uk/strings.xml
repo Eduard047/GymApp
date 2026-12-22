@@ -468,6 +468,7 @@
     <string name="focus_lens_volume">Обсяг</string>
     <string name="focus_lens_total_volume">Загальний обсяг</string>
     <string name="action_start_workout">Почати тренування</string>
+    <string name="workout_plan_start_needs_exercise">Додайте вправу, щоб почати</string>
     <string name="shortcut_start_workout_short">Почати тренування</string>
     <string name="shortcut_start_workout_long">Почати тренування</string>
     <string name="action_continue_workout">Продовжити тренування</string>
@@ -487,7 +488,7 @@
     <string name="add_workout_deload_applied">Розвантаження використовує 90% останньої ваги й додає одне повторення.</string>
     <string name="training_settings_title">Налаштування тренувань</string>
     <string name="training_settings_done">Готово</string>
-    <string name="training_settings_split">Спліт</string>
+    <string name="training_settings_split">Схема тренувань</string>
     <string name="training_settings_workouts_per_week">Тренувань на тиждень</string>
     <string name="training_settings_edit">змінити</string>
     <string name="training_settings_edit_description">Змінити налаштування тренувань</string>
@@ -513,7 +514,7 @@
     <string name="training_split_full_body">Все тіло</string>
     <string name="training_split_push_pull_legs">Жим / тяга / ноги</string>
     <string name="training_split_custom">Своя</string>
-    <string name="training_goal_aesthetic_fat_loss">Естетика / сушка</string>
+    <string name="training_goal_aesthetic_fat_loss">Схуднення і рельєф</string>
     <string name="training_goal_muscle_gain">Набір м’язів</string>
     <string name="training_goal_strength">Сила</string>
     <string name="training_goal_balanced">Баланс</string>
@@ -896,7 +897,7 @@
     <string name="ranks_xp_to_next">%1$s\u00A0XP до «%2$s»</string>
     <string name="ranks_empty_title">Поки що немає рангів</string>
     <string name="ranks_empty_supporting">Тут з’являться ранги, коли буде доступна шкала прогресу.</string>
-    <string name="activity_heatmap_title">Теплова карта активності</string>
+    <string name="activity_heatmap_title">Календар активності</string>
     <plurals name="activity_heatmap_active_days">
         <item quantity="one">%1$d активний день</item>
         <item quantity="few">%1$d активні дні</item>
@@ -1298,7 +1299,7 @@
     <string name="set_weight_reps_value">%1$s кг × %2$s</string>
 
     <string name="language_button">Мова</string>
-    <string name="settings_haptics_title">Тактильний відгук</string>
+    <string name="settings_haptics_title">Вібрація в застосунку</string>
     <string name="keep_awake_setting_title">Не вимикати екран на тренуванні</string>
     <string name="rest_end_alert_setting_title">Сигнал кінця відпочинку</string>
     <string name="rest_end_alert_setting_subtitle">Вібрація, звук і сповіщення, коли відпочинок закінчився</string>
@@ -1807,7 +1808,7 @@
     <string name="support_tips_unavailable">Покупки зараз недоступні.</string>
     <string name="support_tips_pending">Платіж очікує підтвердження. Дякуємо!</string>
     <string name="support_tips_error">Не вдалося завершити покупку. Спробуйте пізніше.</string>
-    <string name="profile_friends_live_title">Друзі та live</string>
+    <string name="profile_friends_live_title">Друзі та спільні тренування</string>
     <string name="profile_friends_live_requires_cloud">Потрібен хмарний акаунт</string>
     <string name="profile_support_action">Підтримка</string>
     <string name="account_sheet_title">Акаунт</string>

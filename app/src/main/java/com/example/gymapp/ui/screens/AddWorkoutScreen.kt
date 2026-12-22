@@ -111,6 +111,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
@@ -579,43 +580,58 @@ fun AddWorkoutScreen(
         }
 
         item {
-            Button(
-                onClick = when (primaryAction) {
-                    WorkoutPlanPrimaryAction.StartSolo -> onStartWorkout
-                    WorkoutPlanPrimaryAction.SendLiveInvite -> onSendLiveInvite
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("workout_plan_primary_action"),
-                enabled = !primaryActionInProgress &&
-                    !uiState.isTemplateLoading &&
-                    !uiState.isSyncingPlanToWatch &&
-                    uiState.exerciseDrafts.isNotEmpty() &&
-                    (primaryAction != WorkoutPlanPrimaryAction.SendLiveInvite ||
-                        isLiveInviteAvailable)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (primaryActionInProgress) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.padding(end = 8.dp).size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = LocalContentColor.current
+                Button(
+                    onClick = when (primaryAction) {
+                        WorkoutPlanPrimaryAction.StartSolo -> onStartWorkout
+                        WorkoutPlanPrimaryAction.SendLiveInvite -> onSendLiveInvite
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("workout_plan_primary_action"),
+                    enabled = !primaryActionInProgress &&
+                        !uiState.isTemplateLoading &&
+                        !uiState.isSyncingPlanToWatch &&
+                        uiState.exerciseDrafts.isNotEmpty() &&
+                        (primaryAction != WorkoutPlanPrimaryAction.SendLiveInvite ||
+                            isLiveInviteAvailable)
+                ) {
+                    if (primaryActionInProgress) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = LocalContentColor.current
+                        )
+                    }
+                    Text(
+                        text = when (primaryAction) {
+                            WorkoutPlanPrimaryAction.StartSolo ->
+                                stringResource(R.string.action_start_workout)
+                            WorkoutPlanPrimaryAction.SendLiveInvite ->
+                                if (liveInviteTargetName.isNullOrBlank()) {
+                                    stringResource(R.string.workout_share_live_friend_title)
+                                } else {
+                                    formattedStringResource(
+                                        R.string.workout_share_live_friend_action,
+                                        liveInviteTargetName
+                                    )
+                                }
+                        }
                     )
                 }
-                Text(
-                    text = when (primaryAction) {
-                        WorkoutPlanPrimaryAction.StartSolo ->
-                            stringResource(R.string.action_start_workout)
-                        WorkoutPlanPrimaryAction.SendLiveInvite ->
-                            if (liveInviteTargetName.isNullOrBlank()) {
-                                stringResource(R.string.workout_share_live_friend_title)
-                            } else {
-                                formattedStringResource(
-                                    R.string.workout_share_live_friend_action,
-                                    liveInviteTargetName
-                                )
-                            }
-                    }
-                )
+                // Says why the button above is disabled.
+                if (uiState.exerciseDrafts.isEmpty() && !uiState.isTemplateLoading) {
+                    Text(
+                        text = stringResource(R.string.workout_plan_start_needs_exercise),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
 
