@@ -2,6 +2,7 @@
 "NSBluetoothAlwaysUsageDescription" = "GymApp использует Bluetooth, чтобы получать завершённые тренировки и показатели подходов с выбранных часов Garmin.";
 "NSBluetoothPeripheralUsageDescription" = "GymApp использует Bluetooth для обмена планами тренировок и завершёнными тренировками с выбранными часами Garmin.";
 "NSHealthShareUsageDescription" = "GymApp читает ваши силовые тренировки, пульс и калории из Apple Health, чтобы добавить тренировки, записанные вашими часами.";
+"NSHealthUpdateUsageDescription" = "Приложение GymApp на часах сохраняет тренировки, записанные на Apple Watch, в Apple Health. Приложение на iPhone только читает данные из Apple Health.";
 "NSMicrophoneUsageDescription" = "GymApp использует микрофон только когда ты нажимаешь на значок микрофона, чтобы превратить речь в план тренировки или записать подход. Звук остаётся на этом устройстве.";
 "NSSpeechRecognitionUsageDescription" = "GymApp использует распознавание речи на устройстве только когда ты нажимаешь на значок микрофона, чтобы создать план тренировки или записать подход по твоему голосу. Ничего не отправляется за пределы устройства.";
 "Start workout" = "Начать тренировку";

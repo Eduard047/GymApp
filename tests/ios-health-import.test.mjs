@@ -12,16 +12,20 @@ test("iPhone app declares the HealthKit entitlement and read usage strings in EN
 
   const infoPlist = await readFile(`${ios}/GymApp/Resources/Info.plist`, "utf8");
   assert.match(infoPlist, /<key>NSHealthShareUsageDescription<\/key>/);
-  assert.doesNotMatch(infoPlist, /NSHealthUpdateUsageDescription/);
+  // App Store Connect rejects the upload (90683) without this key, although the iPhone app
+  // never asks for write access; the read-only test below guards that.
+  assert.match(infoPlist, /<key>NSHealthUpdateUsageDescription<\/key>/);
 
   for (const language of languages) {
     const strings = await readFile(
       `${ios}/GymApp/Resources/${language}.lproj/InfoPlist.strings`,
       "utf8"
     );
-    const match = strings.match(/"NSHealthShareUsageDescription"\s*=\s*"([^"]+)";/);
-    assert.ok(match, `${language} NSHealthShareUsageDescription`);
-    assert.ok(match[1].length > 40, `${language} text is a real sentence`);
+    for (const key of ["NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"]) {
+      const match = strings.match(new RegExp(`"${key}"\\s*=\\s*"([^"]+)";`));
+      assert.ok(match, `${language} ${key}`);
+      assert.ok(match[1].length > 40, `${language} ${key} is a real sentence`);
+    }
   }
 });
 

@@ -66,6 +66,7 @@ test("Bluetooth and voice permission copy has exact English fallback plus Ukrain
     "NSBluetoothAlwaysUsageDescription",
     "NSBluetoothPeripheralUsageDescription",
     "NSHealthShareUsageDescription",
+    "NSHealthUpdateUsageDescription",
     "NSMicrophoneUsageDescription",
     "NSSpeechRecognitionUsageDescription"
   ];
@@ -78,7 +79,7 @@ test("Bluetooth and voice permission copy has exact English fallback plus Ukrain
   ];
   for (const [locale, values] of locales) {
     assert.deepEqual(Object.keys(values).sort(), expectedKeys, `${locale} must localize the Bluetooth and voice prompts`);
-    for (const key of ["NSHealthShareUsageDescription", "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"]) {
+    for (const key of ["NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription", "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"]) {
       assert.ok(values[key].length >= 50 && values[key].length <= 220, `${locale} ${key} must be bounded and explanatory`);
       assert.match(values[key], /GymApp/);
     }
