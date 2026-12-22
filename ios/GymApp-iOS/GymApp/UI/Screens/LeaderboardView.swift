@@ -337,6 +337,13 @@ struct FriendsView: View {
             await Task.yield()
             focusedNativePushTarget = nativePushAccessibilityTarget
         }
+        .onChange(of: appState.socialDashboardAppliedRevision) { _, _ in
+            // A later fetch (after an action) supersedes the old failure. An invitations-only
+            // failure stays until the inbox has loaded.
+            if refreshFailure?.keptSavedList == true || appState.socialWorkoutInbox != nil {
+                refreshFailure = nil
+            }
+        }
         .onChange(of: appState.socialDashboard?.currentUser.settingsRevision) { _, _ in
             guard !privacyIsDirty else { return }
             privacyDraft = appState.socialDashboard?.currentUser.privacy

@@ -146,6 +146,8 @@ final class AppState: ObservableObject {
     @Published private(set) var socialWorkoutInbox: SocialWorkoutInbox?
     @Published private(set) var socialWorkoutDetailPrivacy: SocialWorkoutDetailPrivacy?
     @Published private(set) var socialDashboardRefreshRevision: UInt64 = 0
+    /// Bumped only when a freshly fetched dashboard is applied, even an unchanged one.
+    @Published private(set) var socialDashboardAppliedRevision: UInt64 = 0
     @Published private(set) var isRestoringConfirmedSocialMutation = false
 
     private var sessionSubscription: AnyCancellable?
@@ -1923,6 +1925,7 @@ final class AppState: ObservableObject {
             }
             self.socialDashboard = dashboard
             self.socialFriendCode = friendCode
+            self.socialDashboardAppliedRevision &+= 1
             self.markSocialSurfaceReconciled(.dashboard)
             return dashboard
         }

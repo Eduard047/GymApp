@@ -8,6 +8,26 @@ func exerciseMuscleMappingSecondaryTitle(
     languageCode == AppLanguage.english.rawValue ? ukrainian : english
 }
 
+/// True when the query finds an exercise with every filter off, so an empty list is the filters' doing.
+func exerciseSearchMatchesIgnoringFilters(
+    exercises: [Exercise],
+    query: String,
+    muscleMappings: [ExerciseMuscleMapping]
+) -> Bool {
+    let trimmed = query.gymTrimmed
+    guard !trimmed.isEmpty else { return false }
+    return !ExerciseFilterEngine.filtered(
+        exercises: exercises,
+        query: trimmed,
+        bodyFilter: .all,
+        muscleFilter: nil,
+        favoritesOnly: false,
+        sortMode: .name,
+        muscleMappings: muscleMappings,
+        sessionCounts: [:]
+    ).isEmpty
+}
+
 struct ExerciseLibraryDeletionTarget: Equatable, Identifiable {
     struct LinkedImpact: Equatable {
         let workoutSnapshot: WorkoutSession
@@ -380,7 +400,16 @@ struct ExercisesView: View {
                 )
             } actions: {
                 let query = searchText.gymTrimmed
-                if !query.isEmpty {
+                let isHiddenByFilters = exerciseSearchMatchesIgnoringFilters(
+                    exercises: store.exercises,
+                    query: query,
+                    muscleMappings: store.muscleMappings
+                )
+                if isHiddenByFilters {
+                    // Creating the same name would fail as a duplicate: reveal the match instead.
+                    Button("Clear filters", action: clearFiltersKeepingSearch)
+                        .buttonStyle(GymPrimaryButtonStyle())
+                } else if !query.isEmpty {
                     Button {
                         presentedSheet = .createExercise(WorkoutStore.clampedExerciseName(query))
                     } label: {
@@ -398,7 +427,7 @@ struct ExercisesView: View {
                     Button("Add exercise") { presentedSheet = .addExercise }
                         .buttonStyle(GymPrimaryButtonStyle())
                 }
-                if !store.exercises.isEmpty {
+                if !store.exercises.isEmpty && !isHiddenByFilters {
                     Button("Clear filters", action: clearFilters)
                         .buttonStyle(GymSecondaryButtonStyle())
                 }
@@ -549,6 +578,10 @@ struct ExercisesView: View {
 
     private func clearFilters() {
         searchText = ""
+        clearFiltersKeepingSearch()
+    }
+
+    private func clearFiltersKeepingSearch() {
         bodyFilter = .all
         muscleFilter = nil
         favoritesOnly = false
