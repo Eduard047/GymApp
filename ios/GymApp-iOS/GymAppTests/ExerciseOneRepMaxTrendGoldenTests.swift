@@ -88,4 +88,24 @@ final class ExerciseOneRepMaxTrendGoldenTests: XCTestCase {
             JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         )
     }
+
+    func testLatestDataMonthOffsetPicksTheNewestMonthWithSessions() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        func at(_ year: Int, _ month: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: 15)))
+        }
+        let now = try at(2026, 3)
+        func offset(_ dates: [Date]) -> Int? {
+            latestProgressDataMonthOffset(sessionDates: dates, now: now, calendar: calendar)
+        }
+
+        // The newest month wins whether the shown month is before or after it.
+        XCTAssertEqual(offset([try at(2025, 11), try at(2026, 1), try at(2025, 6)]), -2)
+        XCTAssertEqual(offset([try at(2026, 3), try at(2026, 1)]), 0)
+        XCTAssertEqual(offset([try at(2024, 12)]), -15)
+        // Future-dated sessions cannot be shown, and no history means no month.
+        XCTAssertEqual(offset([try at(2026, 5), try at(2026, 2)]), -1)
+        XCTAssertNil(offset([]))
+    }
 }

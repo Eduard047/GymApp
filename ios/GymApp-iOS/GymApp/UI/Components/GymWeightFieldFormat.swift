@@ -82,3 +82,20 @@ struct GymRepsFieldFormat: ParseableFormatStyle {
         }
     }
 }
+
+/// When typed text and the bound number follow each other. Text commits as soon as it parses
+/// (blank or invalid text never does), and is rewritten only when it no longer means the value.
+enum GymNumberFieldCommit {
+    static func value<Value: Equatable>(
+        typed: String, current: Value, parse: (String) -> Value?
+    ) -> Value? {
+        guard let parsed = parse(typed), parsed != current else { return nil }
+        return parsed
+    }
+
+    static func needsRewrite<Value: Equatable>(
+        _ text: String, for value: Value, parse: (String) -> Value?
+    ) -> Bool {
+        parse(text) != value
+    }
+}

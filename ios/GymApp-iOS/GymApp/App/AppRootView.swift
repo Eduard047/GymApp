@@ -2074,9 +2074,23 @@ private struct MainTabShell: View {
 
     private var exercisesTab: some View {
         NavigationStack {
-            ExercisesView()
+            ExercisesView(onStartWorkout: startWorkoutFromEmptyState)
                 .safeAreaInset(edge: .top, spacing: 0) { topBanners }
         }
+    }
+
+    /// "Start workout" on an empty Progress or exercise history screen.
+    private func startWorkoutFromEmptyState() {
+        if activeWorkoutStore.draft != nil {
+            showsActiveWorkout = true
+            return
+        }
+        sharedWorkoutDraftSeed = []
+        workoutLaunchSeed = nil
+        workoutLaunchConsumerID = nil
+        workoutLaunchDrafts = nil
+        workoutEditorLiveRecipient = nil
+        showsAddWorkout = true
     }
 
     private var progressTab: some View {
@@ -2084,18 +2098,7 @@ private struct MainTabShell: View {
             ProgressHubView(
                 store: store,
                 onOpenRanks: { missionPath.append(.ranks) },
-                onStartWorkout: {
-                    if activeWorkoutStore.draft != nil {
-                        showsActiveWorkout = true
-                        return
-                    }
-                    sharedWorkoutDraftSeed = []
-                    workoutLaunchSeed = nil
-                    workoutLaunchConsumerID = nil
-                    workoutLaunchDrafts = nil
-                    workoutEditorLiveRecipient = nil
-                    showsAddWorkout = true
-                }
+                onStartWorkout: startWorkoutFromEmptyState
             )
                 .safeAreaInset(edge: .top, spacing: 0) { topBanners }
                 .navigationDestination(for: MissionRoute.self) { route in

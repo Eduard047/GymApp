@@ -38,4 +38,21 @@ final class WeightInputParsingTests: XCTestCase {
         XCTAssertEqual(try style.parseStrategy.parse("2,5"), 2.5)
         XCTAssertThrowsError(try style.parseStrategy.parse("abc"))
     }
+
+    func testTypedNumberCommitsOnlyWhenItParses() {
+        let weight = GymWeightFieldFormat.parse
+        XCTAssertEqual(GymNumberFieldCommit.value(typed: "6", current: 40.0, parse: weight), 6)
+        XCTAssertEqual(GymNumberFieldCommit.value(typed: "62,5", current: 6.0, parse: weight), 62.5)
+        XCTAssertNil(GymNumberFieldCommit.value(typed: "", current: 40.0, parse: weight))
+        XCTAssertNil(GymNumberFieldCommit.value(typed: "2,5,0", current: 40.0, parse: weight))
+        XCTAssertNil(GymNumberFieldCommit.value(typed: "0", current: 8, parse: GymRepsFieldFormat.parse))
+    }
+
+    func testTypedTextIsNotReformattedWhileItMeansTheValue() {
+        let weight = GymWeightFieldFormat.parse
+        XCTAssertFalse(GymNumberFieldCommit.needsRewrite("2,", for: 2.0, parse: weight))
+        XCTAssertFalse(GymNumberFieldCommit.needsRewrite("2.50", for: 2.5, parse: weight))
+        XCTAssertTrue(GymNumberFieldCommit.needsRewrite("40", for: 42.5, parse: weight))
+        XCTAssertTrue(GymNumberFieldCommit.needsRewrite("", for: 40.0, parse: weight))
+    }
 }

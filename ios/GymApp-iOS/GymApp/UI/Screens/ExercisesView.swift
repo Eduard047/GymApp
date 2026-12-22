@@ -183,14 +183,23 @@ struct ExercisesView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private enum PresentedSheet: Identifiable {
         case addExercise
+        /// The add editor opened from a search that found nothing.
+        case createExercise(String)
         case editExercise(Exercise)
         case history(Exercise)
         case muscles(Exercise)
+
+        var newExerciseName: String {
+            if case let .createExercise(name) = self { return name }
+            return ""
+        }
 
         var id: String {
             switch self {
             case .addExercise:
                 return "add-exercise"
+            case .createExercise:
+                return "create-exercise"
             case let .editExercise(exercise):
                 return "edit-\(exercise.id.uuidString)"
             case let .history(exercise):
@@ -222,6 +231,9 @@ struct ExercisesView: View {
     @State private var sortMode: ExerciseSortMode = .name
     @State private var presentedSheet: PresentedSheet?
     @State private var activeAlert: ActiveAlert?
+    /// Set by the history sheet's "Start workout"; the editor opens once the sheet is gone.
+    @State private var startsWorkoutAfterSheet = false
+    var onStartWorkout: () -> Void = {}
 
     var body: some View {
         GymBackground {
@@ -231,7 +243,7 @@ struct ExercisesView: View {
         .navigationDestination(for: UUID.self) { exerciseID in
             ExerciseDetailView(exerciseID: exerciseID, perform: performDetailAction)
         }
-        .sheet(item: $presentedSheet, content: presentedContent)
+        .sheet(item: $presentedSheet, onDismiss: startWorkoutIfRequested, content: presentedContent)
         .alert(item: $activeAlert, content: makeAlert)
 #if DEBUG
         .onReceive(UIAuditRouter.shared.$pendingPresentation.compactMap { $0 }) { _ in
@@ -367,10 +379,26 @@ struct ExercisesView: View {
                         )
                 )
             } actions: {
-                if store.exercises.isEmpty {
+                let query = searchText.gymTrimmed
+                if !query.isEmpty {
+                    Button {
+                        presentedSheet = .createExercise(WorkoutStore.clampedExerciseName(query))
+                    } label: {
+                        Text(gymText(
+                            "Create “\(query)”",
+                            "Створити «\(query)»",
+                            "Создать «\(query)»",
+                            languageCode: gymCurrentLanguageCode()
+                        ))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    }
+                    .buttonStyle(GymPrimaryButtonStyle())
+                } else if store.exercises.isEmpty {
                     Button("Add exercise") { presentedSheet = .addExercise }
                         .buttonStyle(GymPrimaryButtonStyle())
-                } else {
+                }
+                if !store.exercises.isEmpty {
                     Button("Clear filters", action: clearFilters)
                         .buttonStyle(GymSecondaryButtonStyle())
                 }
@@ -401,8 +429,11 @@ struct ExercisesView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(GymTheme.textSecondary)
-                        .frame(minWidth: 28, minHeight: 36)
+                        // 44x44 hit area in a 28x36 layout slot: the field does not grow.
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
+                        .padding(.horizontal, -8)
+                        .padding(.vertical, -4)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
@@ -521,6 +552,12 @@ struct ExercisesView: View {
         bodyFilter = .all
         muscleFilter = nil
         favoritesOnly = false
+    }
+
+    private func startWorkoutIfRequested() {
+        guard startsWorkoutAfterSheet else { return }
+        startsWorkoutAfterSheet = false
+        onStartWorkout()
     }
 
     private func exerciseRow(
@@ -727,11 +764,12 @@ struct ExercisesView: View {
     @ViewBuilder
     private func presentedContent(_ sheet: PresentedSheet) -> some View {
         switch sheet {
-        case .addExercise:
+        case .addExercise, .createExercise:
             NavigationStack {
                 ExerciseEditorSheet(
                     title: "Add exercise",
-                    initialName: "",
+                    initialName: sheet.newExerciseName,
+                    isNewExercise: true,
                     initialMachineLoadProfile: nil,
                     defaultLoadDirection: .higherIsHarder,
                     allowsRenaming: true
@@ -775,7 +813,8 @@ struct ExercisesView: View {
                 ExerciseHistorySheet(
                     exercise: exercise,
                     history: store.exerciseHistory(exerciseID: exercise.id),
-                    stats: store.progressStats(exerciseID: exercise.id)
+                    stats: store.progressStats(exerciseID: exercise.id),
+                    onStartWorkout: { startsWorkoutAfterSheet = true }
                 )
             }
             .gymSheetPresentation(.standard)
@@ -909,6 +948,7 @@ private struct ExerciseEditorSheet: View {
     let initialName: String
     let initialMachineLoadProfile: MachineLoadProfile?
     let allowsRenaming: Bool
+    let isNewExercise: Bool
     let onSave: (ExerciseEditorDraft) throws -> Void
 
     @State private var name: String
@@ -923,6 +963,7 @@ private struct ExerciseEditorSheet: View {
     init(
         title: String,
         initialName: String,
+        isNewExercise: Bool = false,
         initialMachineLoadProfile: MachineLoadProfile?,
         defaultLoadDirection: MachineLoadDirection,
         allowsRenaming: Bool,
@@ -930,6 +971,7 @@ private struct ExerciseEditorSheet: View {
     ) {
         self.title = title
         self.initialName = initialName
+        self.isNewExercise = isNewExercise
         self.initialMachineLoadProfile = initialMachineLoadProfile
         self.allowsRenaming = allowsRenaming
         self.onSave = onSave
@@ -1036,7 +1078,7 @@ private struct ExerciseEditorSheet: View {
                     Button(action: save) {
                         Label(
                             gymLocalized(
-                                initialName.isEmpty
+                                isNewExercise
                                     ? "Add exercise"
                                     : allowsRenaming ? "Save changes" : "Save machine weights"
                             ),
@@ -1216,6 +1258,7 @@ private struct ExerciseHistorySheet: View {
     let exercise: Exercise
     let history: [ExerciseHistoryEntry]
     let stats: ExerciseProgressStats
+    let onStartWorkout: () -> Void
     @EnvironmentObject private var store: WorkoutStore
 
     var body: some View {
@@ -1240,11 +1283,20 @@ private struct ExerciseHistorySheet: View {
 
                     if history.isEmpty {
                         GymPanel {
-                            GymContentUnavailableView(
-                                "No history yet",
-                                systemImage: "clock",
-                                description: Text("Log this exercise in a workout to see progress here.")
-                            )
+                            GymContentUnavailableView {
+                                Label("No history yet", systemImage: "clock")
+                            } description: {
+                                Text("Log this exercise in a workout to see progress here.")
+                            } actions: {
+                                Button(gymText(
+                                    "Start workout", "Почати тренування", "Начать тренировку",
+                                    languageCode: gymCurrentLanguageCode()
+                                )) {
+                                    onStartWorkout()
+                                    dismiss()
+                                }
+                                .buttonStyle(GymPrimaryButtonStyle())
+                            }
                             .frame(maxWidth: .infinity)
                         }
                     } else {

@@ -41,3 +41,50 @@ extension View {
         modifier(GymWeightFieldEditing(isFocused: isFocused, normalize: GymRepsFieldFormat.sanitize))
     }
 }
+
+/// A number field that writes `value` while the user types, so Save, Start or Close tapped with
+/// the keyboard still up read what is on screen (`TextField(value:format:)` commits only when
+/// editing ends). The text is tidied to the value when the field loses focus.
+struct GymNumberTextField<Value: Equatable>: View {
+    @Binding private var value: Value
+    private let isFocused: Bool
+    private let format: (Value) -> String
+    private let parse: (String) -> Value?
+    @State private var text: String
+
+    init(
+        value: Binding<Value>,
+        isFocused: Bool,
+        format: @escaping (Value) -> String,
+        parse: @escaping (String) -> Value?
+    ) {
+        _value = value
+        self.isFocused = isFocused
+        self.format = format
+        self.parse = parse
+        _text = State(initialValue: format(value.wrappedValue))
+    }
+
+    var body: some View {
+        TextField(
+            "0",
+            text: Binding(
+                get: { text },
+                set: { typed in
+                    text = typed
+                    if let parsed = GymNumberFieldCommit.value(typed: typed, current: value, parse: parse) {
+                        value = parsed
+                    }
+                }
+            )
+        )
+        .onChange(of: value) { _, newValue in
+            if GymNumberFieldCommit.needsRewrite(text, for: newValue, parse: parse) {
+                text = format(newValue)
+            }
+        }
+        .onChange(of: isFocused) { _, focused in
+            if !focused { text = format(value) }
+        }
+    }
+}

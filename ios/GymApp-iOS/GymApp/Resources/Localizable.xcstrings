@@ -3976,16 +3976,22 @@
     "Cloud request failed. Check your connection and try again." : {
       "extractionState" : "stale",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach the server. Check your internet and try again."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Облачный запрос не выполнен. Проверьте соединение и попробуйте ещё раз."
+            "value" : "Не получилось связаться с сервером. Проверьте интернет и повторите."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Хмарний запит не виконано. Перевірте з’єднання та спробуйте ще раз."
+            "value" : "Не вдалося зв’язатися із сервером. Перевірте інтернет і повторіть."
           }
         }
       }

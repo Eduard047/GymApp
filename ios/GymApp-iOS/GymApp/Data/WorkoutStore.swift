@@ -5058,6 +5058,11 @@ public final class WorkoutStore: ObservableObject {
         (try? validatedTimestamp(value, field: "session timestamp")) != nil
     }
 
+    /// A typed search query cut to the longest name the editor can save.
+    static func clampedExerciseName(_ name: String) -> String {
+        String(String.UnicodeScalarView(name.unicodeScalars.prefix(maximumExerciseNameLength))).gymTrimmed
+    }
+
     private static func validatedExerciseName(_ name: String) throws -> String {
         guard utf8Length(
             of: name,

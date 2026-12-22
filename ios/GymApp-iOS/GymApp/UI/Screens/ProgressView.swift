@@ -49,6 +49,15 @@ final class ProgressOverviewMemo {
     let strength = ProgressMemo<ProgressOverviewKey, [ProgressStrengthRow]>()
 }
 
+/// Month offset (0 or negative) of the newest month, up to the current one, that has a session,
+/// or nil when there is none. Future-dated sessions cannot be shown.
+nonisolated func latestProgressDataMonthOffset(sessionDates: [Date], now: Date, calendar: Calendar) -> Int? {
+    guard let current = calendar.dateInterval(of: .month, for: now),
+          let latest = sessionDates.filter({ $0 < current.end }).max(),
+          let month = calendar.dateInterval(of: .month, for: latest) else { return nil }
+    return calendar.dateComponents([.month], from: current.start, to: month.start).month
+}
+
 @MainActor
 struct ProgressHubView: View {
     private enum Section: String, CaseIterable, Identifiable {
@@ -841,7 +850,26 @@ struct ExerciseProgressView: View {
 
     @ViewBuilder
     private func historySection(_ snapshot: ExerciseProgressSnapshot) -> some View {
-        if snapshot.historyGroups.isEmpty {
+        let latestOffset = snapshot.historyGroups.isEmpty
+            ? latestProgressDataMonthOffset(
+                sessionDates: snapshot.sessionDates, now: referenceDate, calendar: calendar
+            )
+            : nil
+        if let latestOffset, latestOffset != monthOffset {
+            GymPanel {
+                GymContentUnavailableView {
+                    Label(t("No sets this month", "За цей місяць записів немає", "За этот месяц записей нет"), systemImage: "chart.xyaxis.line")
+                } description: {
+                    EmptyView()
+                } actions: {
+                    Button(t("Show latest month with data", "Показати останній місяць із записами", "Показать последний месяц с записями")) {
+                        monthOffset = latestOffset
+                    }
+                    .buttonStyle(GymPrimaryButtonStyle())
+                }
+                .frame(maxWidth: .infinity)
+            }
+        } else if snapshot.historyGroups.isEmpty {
             GymPanel {
                 GymContentUnavailableView {
                     Label(t("No progress this month", "Немає прогресу за цей місяць", "В этом месяце прогресса пока нет"), systemImage: "chart.xyaxis.line")
@@ -1405,6 +1433,8 @@ struct ExerciseProgressPoint: Identifiable, Hashable {
 /// Everything the progress screen derives from the selected exercise's history
 /// and month, computed once per render.
 private struct ExerciseProgressSnapshot {
+    /// Every session of the exercise, not only the shown month.
+    let sessionDates: [Date]
     let monthHistory: [ExerciseHistoryEntry]
     let previousMonthHistory: [ExerciseHistoryEntry]
     let progressPoints: [ExerciseProgressPoint]
@@ -1431,6 +1461,7 @@ private struct ExerciseProgressSnapshot {
         let month = fullHistory.filter { monthInterval.contains($0.sessionDate) }
         let previous = fullHistory.filter { previousMonthInterval.contains($0.sessionDate) }
         let points = ExerciseProgressPoint.make(from: month)
+        sessionDates = fullHistory.map(\.sessionDate)
         monthHistory = month
         previousMonthHistory = previous
         progressPoints = points

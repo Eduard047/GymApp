@@ -251,7 +251,9 @@ struct FriendsView: View {
     private let onOpenLiveWorkout: () -> Void
 
     @State private var friendCode = ""
+    /// A failed action. A failed refresh is tracked separately: only it keeps the saved list and offers Retry.
     @State private var errorMessage: String?
+    @State private var refreshFailure: (message: String, keptSavedList: Bool)?
     @State private var isLoading = false
     @State private var refreshCoalescer = SocialRefreshCoalescer()
     @State private var activeActionID: String?
@@ -292,7 +294,9 @@ struct FriendsView: View {
                 localAccountState
             } else {
                 if let errorMessage {
-                    refreshErrorPanel(errorMessage)
+                    actionErrorPanel(errorMessage)
+                } else if let refreshFailure {
+                    refreshErrorPanel(refreshFailure)
                 }
 
                 if let dashboard = appState.socialDashboard {
@@ -380,7 +384,26 @@ struct FriendsView: View {
         !dashboard.incoming.isEmpty || !dashboard.outgoing.isEmpty
     }
 
-    private func refreshErrorPanel(_ message: String) -> some View {
+    private func actionErrorPanel(_ message: String) -> some View {
+        GymPanel {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(GymTheme.error)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(t("Couldn't do that", "Не вдалося", "Не получилось"))
+                        .font(.subheadline.weight(.semibold))
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(GymTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func refreshErrorPanel(_ failure: (message: String, keptSavedList: Bool)) -> some View {
         GymPanel {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
@@ -390,8 +413,8 @@ struct FriendsView: View {
                     Text(t("Friends were not refreshed", "Друзів не оновлено", "Друзья не обновлены"))
                         .font(.subheadline.weight(.semibold))
                     Text(
-                        appState.socialDashboard == nil
-                            ? message
+                        appState.socialDashboard == nil || !failure.keptSavedList
+                            ? failure.message
                             : t(
                                 "Showing the last saved list. Try again when convenient.",
                                 "Показуємо останній збережений список. Спробуйте ще раз, коли буде зручно.",
@@ -1347,23 +1370,24 @@ struct FriendsView: View {
 
     private func refreshAllOnce() async {
         errorMessage = nil
+        refreshFailure = nil
         do {
             let dashboard = try await appState.refreshSocialDashboard()
             if !privacyIsDirty { privacyDraft = dashboard.currentUser.privacy }
         } catch {
-            errorMessage = socialError(
+            refreshFailure = (socialError(
                 error,
                 t("Could not refresh Friends. Try again.", "Не вдалося оновити друзів. Спробуйте ще раз.", "Не удалось обновить друзей. Попробуйте ещё раз.")
-            )
+            ), true)
         }
         do {
             _ = try await appState.refreshSocialWorkoutInbox()
         } catch {
             if appState.socialWorkoutInbox == nil {
-                errorMessage = socialError(
+                refreshFailure = (socialError(
                     error,
                     t("Could not load workout invitations.", "Не вдалося завантажити запрошення на тренування.", "Не удалось загрузить приглашения на тренировку.")
-                )
+                ), refreshFailure?.keptSavedList ?? false)
             }
         }
         do {
@@ -1420,7 +1444,7 @@ struct FriendsView: View {
                 ))
             }
         } catch {
-            errorMessage = gymSafeEnglishErrorMessage(error)
+            errorMessage = gymErrorMessage(error, languageCode: languageCode)
         }
     }
 
@@ -1440,7 +1464,7 @@ struct FriendsView: View {
             }
             onOpenLiveWorkout()
         } catch {
-            errorMessage = gymSafeEnglishErrorMessage(error)
+            errorMessage = gymErrorMessage(error, languageCode: languageCode)
         }
     }
 
@@ -1457,7 +1481,7 @@ struct FriendsView: View {
                 try await liveWorkoutCoordinator.cancelRoom()
             }
         } catch {
-            errorMessage = gymSafeEnglishErrorMessage(error)
+            errorMessage = gymErrorMessage(error, languageCode: languageCode)
         }
     }
 

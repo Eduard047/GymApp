@@ -986,10 +986,11 @@ struct GymSetEditorCapsules: View {
             isInvalid: weightInvalid
         ) {
             HStack(spacing: 3) {
-                TextField(
-                    "0",
+                GymNumberTextField(
                     value: $weight,
-                    format: GymWeightFieldFormat(languageCode: gymCurrentLanguageCode())
+                    isFocused: weightFieldFocused,
+                    format: GymWeightFieldFormat(languageCode: gymCurrentLanguageCode()).format,
+                    parse: GymWeightFieldFormat.parse
                 )
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -1036,7 +1037,12 @@ struct GymSetEditorCapsules: View {
             ),
             isInvalid: repsInvalid
         ) {
-            TextField("0", value: $reps, format: GymRepsFieldFormat(languageCode: gymCurrentLanguageCode()))
+            GymNumberTextField(
+                value: $reps,
+                isFocused: repsFieldFocused,
+                format: GymRepsFieldFormat(languageCode: gymCurrentLanguageCode()).format,
+                parse: GymRepsFieldFormat.parse
+            )
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
                 .gymScaledFont(size: 17, weight: .semibold, monospacedDigit: true, maxScale: 1.6)
