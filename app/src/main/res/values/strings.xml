@@ -256,10 +256,10 @@
     <string name="action_stop_timer">Stop timer</string>
     <string name="auth_sync_supporting">Sign in to sync workouts across devices.</string>
     <string name="auth_cloud_account">Cloud account</string>
-    <string name="auth_offline_profile">Offline profile</string>
-    <string name="auth_continue_offline">Continue offline</string>
+    <string name="auth_offline_profile">Profile on this device</string>
+    <string name="auth_continue_offline">Continue without an account</string>
     <string name="auth_continue_offline_supporting">Keep workouts only on this device. You can use “Local” or enter a profile name.</string>
-    <string name="auth_offline_consequence">Workouts stay only on this device until you export them; cloud sync and recovery are unavailable.</string>
+    <string name="auth_offline_consequence">Workouts are stored only on this device. To keep them safe, make a backup.</string>
     <string name="auth_local_profile_name">Profile name</string>
     <string name="auth_local_default_name">Local</string>
     <string name="auth_local_profile_name_hint">Optional; defaults to Local</string>
@@ -268,7 +268,7 @@
     <string name="auth_support">Support</string>
     <string name="auth_legal_consequence">Workout data is handled under the Privacy Policy.</string>
     <string name="auth_saved_profiles">Saved profiles</string>
-    <string name="auth_welcome_back">Welcome back</string>
+    <string name="auth_welcome_back">Sign in to your account</string>
     <string name="auth_sign_in_supporting">Sign in to keep workouts synchronized across your devices.</string>
     <string name="auth_create_account_supporting">Create a cloud account, then confirm your email to start syncing.</string>
     <string name="auth_confirmation_title">Check your email</string>
@@ -1476,6 +1476,8 @@
     <string name="exercise_search_no_results_supporting">Try another name, body area, or muscle group.</string>
     <string name="exercise_search_create">Create “%1$s”</string>
     <string name="exercise_search_clear_filters">Clear filters</string>
+    <string name="exercise_search_hidden_title">Hidden by filters</string>
+    <string name="exercise_search_hidden_supporting">Matching exercises exist, but your filters hide them.</string>
     <plurals name="exercise_search_result_count">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>

@@ -4483,18 +4483,18 @@
         }
       }
     },
-    "Continue offline" : {
+    "Continue without an account" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Продолжить офлайн"
+            "value" : "Продолжить без аккаунта"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Продовжити офлайн"
+            "value" : "Продовжити без акаунта"
           }
         }
       }
@@ -14057,19 +14057,19 @@
         }
       }
     },
-    "Welcome back" : {
+    "Sign in to your account" : {
       "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С возвращением"
+            "value" : "Вход в аккаунт"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "З поверненням"
+            "value" : "Вхід в акаунт"
           }
         }
       }

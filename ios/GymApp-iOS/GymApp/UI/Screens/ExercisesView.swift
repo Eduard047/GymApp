@@ -376,10 +376,23 @@ struct ExercisesView: View {
     }
 
     private var emptyState: some View {
-        GymPanel {
+        let query = searchText.gymTrimmed
+        let isHiddenByFilters = exerciseSearchMatchesIgnoringFilters(
+            exercises: store.exercises,
+            query: query,
+            muscleMappings: store.muscleMappings
+        )
+        return GymPanel {
             GymContentUnavailableView {
                 Label(
-                    gymLocalized(store.exercises.isEmpty ? "No exercises yet" : "No matches"),
+                    isHiddenByFilters
+                        ? gymText(
+                            "Hidden by filters",
+                            "Приховано фільтрами",
+                            "Скрыто фильтрами",
+                            languageCode: gymCurrentLanguageCode()
+                        )
+                        : gymLocalized(store.exercises.isEmpty ? "No exercises yet" : "No matches"),
                     systemImage: store.exercises.isEmpty ? "dumbbell" : "magnifyingglass"
                 )
             } description: {
@@ -391,6 +404,13 @@ struct ExercisesView: View {
                             "Добавьте своё упражнение, чтобы начать формировать библиотеку.",
                             languageCode: gymCurrentLanguageCode()
                         )
+                        : isHiddenByFilters
+                        ? gymText(
+                            "Matching exercises exist, but your filters hide them.",
+                            "Відповідні вправи є, але їх приховують фільтри.",
+                            "Подходящие упражнения есть, но их скрывают фильтры.",
+                            languageCode: gymCurrentLanguageCode()
+                        )
                         : gymText(
                             "Try another name, body area, or muscle group.",
                             "Спробуйте іншу назву, частину тіла або групу м’язів.",
@@ -399,12 +419,6 @@ struct ExercisesView: View {
                         )
                 )
             } actions: {
-                let query = searchText.gymTrimmed
-                let isHiddenByFilters = exerciseSearchMatchesIgnoringFilters(
-                    exercises: store.exercises,
-                    query: query,
-                    muscleMappings: store.muscleMappings
-                )
                 if isHiddenByFilters {
                     // Creating the same name would fail as a duplicate: reveal the match instead.
                     Button("Clear filters", action: clearFiltersKeepingSearch)

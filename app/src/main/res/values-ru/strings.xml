@@ -268,10 +268,10 @@
     <string name="action_stop_timer">Остановить таймер</string>
     <string name="auth_sync_supporting">Войдите, чтобы синхронизировать тренировки между устройствами.</string>
     <string name="auth_cloud_account">Облачная учетная запись</string>
-    <string name="auth_offline_profile">Офлайн-профиль</string>
-    <string name="auth_continue_offline">Продолжить офлайн</string>
+    <string name="auth_offline_profile">Профиль на этом устройстве</string>
+    <string name="auth_continue_offline">Продолжить без аккаунта</string>
     <string name="auth_continue_offline_supporting">Тренировки будут храниться только на этом устройстве. Можно оставить имя «Local» или указать имя профиля.</string>
-    <string name="auth_offline_consequence">Тренировки хранятся только на этом устройстве, пока вы их не экспортируете; облачная синхронизация и восстановление недоступны.</string>
+    <string name="auth_offline_consequence">Тренировки хранятся только на этом устройстве. Чтобы не потерять их, делайте резервную копию.</string>
     <string name="auth_local_profile_name">Имя профиля</string>
     <string name="auth_local_default_name">Локальный</string>
     <string name="auth_local_profile_name_hint">Необязательно; по умолчанию Local</string>
@@ -280,7 +280,7 @@
     <string name="auth_support">Поддержка</string>
     <string name="auth_legal_consequence">Данные тренировок обрабатываются согласно Политике конфиденциальности.</string>
     <string name="auth_saved_profiles">Сохранённые профили</string>
-    <string name="auth_welcome_back">С возвращением</string>
+    <string name="auth_welcome_back">Вход в аккаунт</string>
     <string name="auth_sign_in_supporting">Войдите, чтобы тренировки синхронизировались между вашими устройствами.</string>
     <string name="auth_create_account_supporting">Создайте облачную учётную запись и подтвердите email, чтобы начать синхронизацию.</string>
     <string name="auth_confirmation_title">Проверьте электронную почту</string>
@@ -1570,6 +1570,8 @@
     <string name="exercise_search_no_results_supporting">Попробуйте другое название, часть тела или группу мышц.</string>
     <string name="exercise_search_create">Создать «%1$s»</string>
     <string name="exercise_search_clear_filters">Сбросить фильтры</string>
+    <string name="exercise_search_hidden_title">Скрыто фильтрами</string>
+    <string name="exercise_search_hidden_supporting">Подходящие упражнения есть, но их скрывают фильтры.</string>
     <plurals name="exercise_search_result_count">
         <item quantity="one">Упражнений: %1$d</item>
         <item quantity="few">Упражнений: %1$d</item>

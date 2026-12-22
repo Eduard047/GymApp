@@ -1199,11 +1199,15 @@ fun ExerciseListScreen(
                 EmptyStatePanel(
                     title = if (uiState.exercises.isEmpty()) {
                         stringResource(R.string.empty_exercises)
+                    } else if (hiddenMatch) {
+                        stringResource(R.string.exercise_search_hidden_title)
                     } else {
                         stringResource(R.string.exercise_search_no_results)
                     },
                     supporting = if (uiState.exercises.isEmpty()) {
                         stringResource(R.string.exercise_library_empty_supporting)
+                    } else if (hiddenMatch) {
+                        stringResource(R.string.exercise_search_hidden_supporting)
                     } else {
                         stringResource(R.string.exercise_search_no_results_supporting)
                     },

@@ -178,7 +178,7 @@ public struct AuthView: View {
         .onDisappear(perform: clearSensitiveDrafts)
 #if DEBUG
         .onReceive(UIAuditRouter.shared.$pendingPresentation.compactMap { $0 }) { _ in
-            // UI-audit: opens the Continue offline sheet once; nothing is created.
+            // UI-audit: opens the device-profile sheet once; nothing is created.
             guard UIAuditRouter.shared.consume(.offlineProfileSheet) else { return }
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(700))
@@ -229,7 +229,7 @@ public struct AuthView: View {
             VStack(alignment: .leading, spacing: 16) {
                 GymSectionTitle(
                     title: authService.pendingConfirmationEmail == nil
-                        ? (mode == .signIn ? "Welcome back" : "Create account")
+                        ? (mode == .signIn ? "Sign in to your account" : "Create account")
                         : (authService.pendingConfirmationEmailWasSent
                             ? "Check your email"
                             : "Confirm your email first, then sign in."),
@@ -330,14 +330,14 @@ public struct AuthView: View {
                     clearSensitiveDrafts()
                     showOfflineSheet = true
                 } label: {
-                    Label("Continue offline", systemImage: "iphone")
-                        .font(.subheadline)
+                    Label("Continue without an account", systemImage: "iphone")
+                        .font(.subheadline.weight(.medium))
                         .imageScale(.small)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(GymTheme.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+                .foregroundStyle(GymTheme.primary)
                 .disabled(authService.isLoading)
             }
         }
@@ -826,14 +826,14 @@ enum AuthCompactCopy {
     }
 
     static func offlineTitle(languageCode: String) -> String {
-        gymText("Offline profile", "Офлайн-профіль", "Офлайн-профиль", languageCode: languageCode)
+        gymText("Profile on this device", "Профіль на цьому пристрої", "Профиль на этом устройстве", languageCode: languageCode)
     }
 
     static func offlineConsequence(languageCode: String) -> String {
         gymText(
-            "Workouts stay only on this device until you export them; cloud sync and recovery are unavailable.",
-            "Тренування зберігаються лише на цьому пристрої, доки їх не експортовано; хмарна синхронізація й відновлення недоступні.",
-            "Тренировки хранятся только на этом устройстве, пока не экспортированы; облачная синхронизация и восстановление недоступны.",
+            "Workouts are stored only on this device. To keep them safe, make a backup.",
+            "Тренування зберігаються лише на цьому пристрої. Щоб не втратити їх, робіть резервну копію.",
+            "Тренировки хранятся только на этом устройстве. Чтобы не потерять их, делайте резервную копию.",
             languageCode: languageCode
         )
     }
@@ -843,7 +843,7 @@ enum AuthCompactCopy {
     }
 
     static func continueOffline(languageCode: String) -> String {
-        gymText("Continue offline", "Продовжити офлайн", "Продолжить офлайн", languageCode: languageCode)
+        gymText("Continue without an account", "Продовжити без акаунта", "Продолжить без аккаунта", languageCode: languageCode)
     }
 
     static func cancel(languageCode: String) -> String {

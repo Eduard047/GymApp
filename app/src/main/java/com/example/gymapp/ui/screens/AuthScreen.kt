@@ -573,7 +573,7 @@ fun AuthScreen(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = GymCapsuleShape,
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            contentColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
                         Icon(
@@ -584,7 +584,8 @@ fun AuthScreen(
                         Text(
                             text = stringResource(R.string.auth_continue_offline),
                             modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                     }

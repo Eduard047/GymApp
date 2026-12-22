@@ -1304,24 +1304,24 @@ final class CoreParityTests: XCTestCase {
         XCTAssertEqual(AppLanguage.allCases.map(\.rawValue), ["en", "uk", "ru"])
         XCTAssertEqual(AppLanguage.allCases.map(\.title), ["EN", "UK", "RU"])
 
-        XCTAssertEqual(AuthCompactCopy.offlineTitle(languageCode: "en"), "Offline profile")
-        XCTAssertEqual(AuthCompactCopy.offlineTitle(languageCode: "uk"), "Офлайн-профіль")
-        XCTAssertEqual(AuthCompactCopy.offlineTitle(languageCode: "ru"), "Офлайн-профиль")
+        XCTAssertEqual(AuthCompactCopy.offlineTitle(languageCode: "en"), "Profile on this device")
+        XCTAssertEqual(AuthCompactCopy.offlineTitle(languageCode: "uk"), "Профіль на цьому пристрої")
+        XCTAssertEqual(AuthCompactCopy.offlineTitle(languageCode: "ru"), "Профиль на этом устройстве")
         XCTAssertEqual(
             AuthCompactCopy.offlineConsequence(languageCode: "en"),
-            "Workouts stay only on this device until you export them; cloud sync and recovery are unavailable."
+            "Workouts are stored only on this device. To keep them safe, make a backup."
         )
         XCTAssertEqual(
             AuthCompactCopy.offlineConsequence(languageCode: "uk"),
-            "Тренування зберігаються лише на цьому пристрої, доки їх не експортовано; хмарна синхронізація й відновлення недоступні."
+            "Тренування зберігаються лише на цьому пристрої. Щоб не втратити їх, робіть резервну копію."
         )
         XCTAssertEqual(
             AuthCompactCopy.offlineConsequence(languageCode: "ru"),
-            "Тренировки хранятся только на этом устройстве, пока не экспортированы; облачная синхронизация и восстановление недоступны."
+            "Тренировки хранятся только на этом устройстве. Чтобы не потерять их, делайте резервную копию."
         )
         XCTAssertEqual(AuthCompactCopy.profileName(languageCode: "en"), "Profile name")
-        XCTAssertEqual(AuthCompactCopy.continueOffline(languageCode: "uk"), "Продовжити офлайн")
-        XCTAssertEqual(AuthCompactCopy.continueOffline(languageCode: "ru"), "Продолжить офлайн")
+        XCTAssertEqual(AuthCompactCopy.continueOffline(languageCode: "uk"), "Продовжити без акаунта")
+        XCTAssertEqual(AuthCompactCopy.continueOffline(languageCode: "ru"), "Продолжить без аккаунта")
         XCTAssertEqual(AuthCompactCopy.cancel(languageCode: "ru"), "Отмена")
         XCTAssertEqual(AuthCompactCopy.savedProfiles(languageCode: "ru"), "Сохранённые профили")
         XCTAssertEqual(AuthCompactCopy.localPlaceholder(languageCode: "en"), "Local")
@@ -1332,7 +1332,7 @@ final class CoreParityTests: XCTestCase {
         XCTAssertEqual(gymLocalized("Sign up", languageCode: "uk"), "Зареєструватися")
         XCTAssertEqual(gymLocalized("Repeat email", languageCode: "ru"), "Повторите email")
         XCTAssertEqual(gymLocalized("Repeat password", languageCode: "ru"), "Повторите пароль")
-        XCTAssertEqual(gymLocalized("Continue offline", languageCode: "ru"), "Продолжить офлайн")
+        XCTAssertEqual(gymLocalized("Continue without an account", languageCode: "ru"), "Продолжить без аккаунта")
         XCTAssertEqual(gymLocalized("Privacy Policy", languageCode: "uk"), "Політика конфіденційності")
         XCTAssertEqual(
             gymLocalized(
