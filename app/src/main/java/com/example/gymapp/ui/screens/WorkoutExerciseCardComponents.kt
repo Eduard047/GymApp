@@ -1316,11 +1316,17 @@ private fun SetNumberField(
     var fieldSize by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(focused) {
         if (!focused) return@LaunchedEffect
+        var keyboardShown = false
         snapshotFlow { imeInsets.getBottom(imeDensity) }
             .distinctUntilChanged()
             .debounce(250)
             .collect { imeBottom ->
-                if (imeBottom <= 0) return@collect
+                if (imeBottom <= 0) {
+                    // Keyboard dismissed (Back): editing is over, so a blank field gets its value back.
+                    if (keyboardShown) focusManager.clearFocus()
+                    return@collect
+                }
+                keyboardShown = true
                 val margin = with(imeDensity) { 40.dp.toPx() }
                 bringIntoView.bringIntoView(
                     Rect(0f, -margin, fieldSize.width.toFloat(), fieldSize.height + margin)
