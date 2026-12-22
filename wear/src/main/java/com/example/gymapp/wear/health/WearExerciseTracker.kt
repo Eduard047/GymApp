@@ -16,6 +16,7 @@ import androidx.health.services.client.endExercise
 import androidx.health.services.client.getCapabilities
 import androidx.health.services.client.getCurrentExerciseInfo
 import androidx.health.services.client.startExercise
+import com.example.gymapp.wear.ui.WorkoutClock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +65,7 @@ class WearExerciseTracker(context: Context) {
     private var accumulator = HeartRateAccumulator()
     private var calories: Int? = null
     private var active = false
+    private var clock: WorkoutClock? = null
 
     private val _state = MutableStateFlow(WearHealthState())
     val state: StateFlow<WearHealthState> = _state.asStateFlow()
@@ -100,8 +102,21 @@ class WearExerciseTracker(context: Context) {
     /** Average/max so far, or null when no valid sample has arrived (or tracking is off). */
     fun snapshot(): HeartRateSummary? = accumulator.summary()
 
+    /** Starts tracking; when it already runs, posts the ongoing notification again. */
     fun start() {
-        scope.launch { mutex.withLock { startLocked() } }
+        scope.launch {
+            mutex.withLock { if (active) WearExerciseService.start(appContext, clock) else startLocked() }
+        }
+    }
+
+    /** Start time and pauses of the workout, for the elapsed time shown outside the app. */
+    fun updateClock(updated: WorkoutClock) {
+        scope.launch {
+            mutex.withLock {
+                clock = updated
+                if (active) WearExerciseService.start(appContext, updated)
+            }
+        }
     }
 
     fun stop() {
@@ -155,7 +170,7 @@ class WearExerciseTracker(context: Context) {
                     .build()
             )
             active = true
-            WearExerciseService.start(appContext)
+            WearExerciseService.start(appContext, clock)
             publish(WearHealthStatus.Active)
         } catch (cancelled: CancellationException) {
             throw cancelled

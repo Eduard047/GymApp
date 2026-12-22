@@ -456,7 +456,7 @@ class WearWorkoutViewModel(
         val running = clock ?: return
         if (!workoutActive.value || running.isPaused) return
         endUndoWindow()
-        clock = running.pause(System.currentTimeMillis())
+        clock = running.pause(System.currentTimeMillis()).also(exerciseTracker::updateClock)
         pausedRestRemainingSeconds =
             if (restTimer.isRunning) restTimer.remainingSeconds(nowElapsedMs()) else 0
         restTimer.skip()
@@ -471,7 +471,7 @@ class WearWorkoutViewModel(
     fun resumeWorkout() {
         val paused = clock ?: return
         if (!workoutActive.value || !paused.isPaused) return
-        clock = paused.resume(System.currentTimeMillis())
+        clock = paused.resume(System.currentTimeMillis()).also(exerciseTracker::updateClock)
         if (pausedRestRemainingSeconds > 0) {
             restTimer.start(nowElapsedMs(), pausedRestRemainingSeconds)
             restWakeLock.hold(pausedRestRemainingSeconds)
@@ -606,6 +606,9 @@ class WearWorkoutViewModel(
 
     /** The Activity took the request and is showing the system dialog: do not hand it out twice. */
     fun onHealthPermissionRequestLaunched() {
+        if (_healthPermissionRequest.value?.contains(WearHealthPermissions.POST_NOTIFICATIONS) == true) {
+            WearUiSettings.setNotificationsAsked(appContext)
+        }
         _healthPermissionRequest.value = null
     }
 
@@ -843,13 +846,16 @@ class WearWorkoutViewModel(
     private fun ensureHealthTracking() {
         if (healthTrackingRequested) return
         healthTrackingRequested = true
-        val missing = WearHealthPermissions.missing(appContext)
-        if (missing.isEmpty()) {
-            exerciseTracker.start()
-        } else {
-            // Ask once per workout; a denial leaves the workout fully usable without heart rate.
-            _healthPermissionRequest.value = missing
-        }
+        clock?.let(exerciseTracker::updateClock)
+        val healthMissing = WearHealthPermissions.missing(appContext)
+        if (healthMissing.isEmpty()) exerciseTracker.start()
+        // Ask once per workout; a denial leaves the workout fully usable without heart rate.
+        val request = WearHealthPermissions.startRequest(
+            healthMissing = healthMissing,
+            notificationsGranted = WearHealthPermissions.hasNotifications(appContext),
+            notificationsAsked = WearUiSettings.notificationsAsked(appContext)
+        )
+        if (request.isNotEmpty()) _healthPermissionRequest.value = request
     }
 
     private fun activeElapsedSeconds(now: Long = System.currentTimeMillis()): Long {

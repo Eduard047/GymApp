@@ -57,4 +57,20 @@ class WorkoutClockTest {
         // A draft found days later is capped at the protocol's duration bound.
         assertEquals(SyncPaths.MAX_DURATION_SECONDS, clock.elapsedSeconds(start + 5L * 86_400_000L))
     }
+
+    @Test
+    fun theStopwatchCountsFromTheRealStartOnTheElapsedRealtimeBase() {
+        val times = WorkoutClock(startedAt = start, pausedTotalMs = 30_000L)
+            .stopwatch(nowMs = start + 90_000L, nowElapsedRealtimeMs = 500_000L)
+        assertEquals(440_000L, times.timeZeroMs)
+        assertEquals(null, times.pausedAtMs)
+    }
+
+    @Test
+    fun aPausedStopwatchStaysAtTheTimeReachedWhenPaused() {
+        val paused = WorkoutClock(startedAt = start).pause(start + 60_000L)
+        val times = paused.stopwatch(nowMs = start + 600_000L, nowElapsedRealtimeMs = 900_000L)
+        assertEquals(900_000L, times.pausedAtMs)
+        assertEquals(60_000L, times.pausedAtMs!! - times.timeZeroMs)
+    }
 }

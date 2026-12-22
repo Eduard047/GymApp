@@ -6,6 +6,18 @@ import android.content.Context
 object WearUiSettings {
     private const val PREFS_NAME = "watch_ui_settings"
     private const val KEY_WEIGHT_STEP_KG = "weight_step_kg"
+    private const val KEY_NOTIFICATIONS_ASKED = "notifications_asked"
+
+    fun notificationsAsked(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_NOTIFICATIONS_ASKED, false)
+
+    fun setNotificationsAsked(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_NOTIFICATIONS_ASKED, true)
+            .apply()
+    }
 
     fun weightStepKg(context: Context): Double =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

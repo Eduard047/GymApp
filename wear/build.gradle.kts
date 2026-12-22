@@ -137,6 +137,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("androidx.wear:wear:1.3.0")
+    // Puts the running workout on the watch face and in the launcher.
+    implementation("androidx.wear:wear-ongoing:1.1.1")
     // AmbientModeSupport pulls an old Fragment; registerForActivityResult needs Fragment >= 1.3.0
     // (otherwise the heart-rate permission request crashes with a requestCode error).
     implementation("androidx.fragment:fragment:1.8.5")

@@ -25,9 +25,20 @@ data class WorkoutClock(
     }
 
     /** Training time so far, without pauses, clamped to the protocol's duration bounds. */
-    fun elapsedSeconds(nowMs: Long): Long {
+    fun elapsedSeconds(nowMs: Long): Long = activeMillis(nowMs) / 1_000L
+
+    /** The same training time on the elapsedRealtime base of the system's stopwatch. */
+    fun stopwatch(nowMs: Long, nowElapsedRealtimeMs: Long): StopwatchTimes = StopwatchTimes(
+        timeZeroMs = nowElapsedRealtimeMs - activeMillis(nowMs),
+        pausedAtMs = nowElapsedRealtimeMs.takeIf { isPaused }
+    )
+
+    private fun activeMillis(nowMs: Long): Long {
         val openPause = pausedAtMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
-        return ((nowMs - startedAt - pausedTotalMs.coerceAtLeast(0L) - openPause) / 1_000L)
-            .coerceIn(0L, SyncPaths.MAX_DURATION_SECONDS)
+        return (nowMs - startedAt - pausedTotalMs.coerceAtLeast(0L) - openPause)
+            .coerceIn(0L, SyncPaths.MAX_DURATION_SECONDS * 1_000L)
     }
 }
+
+/** A stopwatch on the elapsedRealtime base: counts from [timeZeroMs], frozen at [pausedAtMs]. */
+data class StopwatchTimes(val timeZeroMs: Long, val pausedAtMs: Long?)
