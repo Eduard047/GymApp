@@ -360,6 +360,11 @@ kapt {
 }
 
 dependencies {
+    constraints {
+        // Health Connect and Firebase Analytics pull an older Guava with CVE-2026-102554.
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
+
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

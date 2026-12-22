@@ -128,6 +128,11 @@ kapt {
 }
 
 dependencies {
+    constraints {
+        // Health Services pulls an older Guava with CVE-2026-102554.
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
