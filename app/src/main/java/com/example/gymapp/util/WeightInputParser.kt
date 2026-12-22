@@ -48,6 +48,32 @@ fun normalizeWeightEdit(text: String, selectionStart: Int, selectionEnd: Int): N
     )
 }
 
+/** Whole repetitions from 1 to [WorkoutDataLimits.MAX_REPS]; null for anything else. */
+internal fun parseRepsInputOrNull(input: String): Int? =
+    input.trim().toIntOrNull()?.takeIf(WorkoutDataLimits::isValidReps)
+
+/** [resolveWeightFieldCommit] for reps: blank, "0" or unparseable text reverts to the last valid text. */
+internal fun resolveRepsFieldCommit(text: String, lastValid: String?): String =
+    if (parseRepsInputOrNull(text) != null) text else lastValid ?: text
+
+/**
+ * [normalizeWeightEdit] for reps: an edit that adds anything but digits, or goes past
+ * [WorkoutDataLimits.MAX_REPS], is refused and [previous] stays.
+ */
+internal fun normalizeRepsEdit(
+    previous: String,
+    text: String,
+    selectionStart: Int,
+    selectionEnd: Int
+): NormalizedWeightEdit {
+    val normalized = normalizeWeightEdit(text, selectionStart, selectionEnd)
+    val accepted = normalized.text.isEmpty() || (
+        normalized.text.all { it in '0'..'9' } &&
+            normalized.text.toLongOrNull()?.let { it <= WorkoutDataLimits.MAX_REPS } == true
+        )
+    return if (accepted) normalized else NormalizedWeightEdit(previous, previous.length, previous.length)
+}
+
 private val LEADING_ZEROS = Regex("^0+(?=[0-9])")
 
 private const val MAX_WEIGHT_INPUT_LENGTH = 64

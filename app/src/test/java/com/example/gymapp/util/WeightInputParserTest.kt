@@ -82,4 +82,25 @@ class WeightInputParserTest {
         assertEquals(NormalizedWeightEdit("6", 0, 1), normalizeWeightEdit("006", 0, 3))
         assertEquals(NormalizedWeightEdit("5", 0, 0), normalizeWeightEdit("005", 1, 1))
     }
+
+    @Test
+    fun repsCommitRevertsBlankZeroAndOutOfRangeText() {
+        assertEquals("8", resolveRepsFieldCommit("", "8"))
+        assertEquals("8", resolveRepsFieldCommit("0", "8"))
+        assertEquals("8", resolveRepsFieldCommit("10001", "8"))
+        assertEquals("20", resolveRepsFieldCommit("20", "8"))
+        assertEquals("", resolveRepsFieldCommit("", null))
+    }
+
+    @Test
+    fun repsEditKeepsDigitsStripsLeadingZerosAndRefusesPastTheLimit() {
+        assertEquals(NormalizedWeightEdit("", 0, 0), normalizeRepsEdit("8", "", 0, 0))
+        assertEquals(NormalizedWeightEdit("0", 1, 1), normalizeRepsEdit("", "0", 1, 1))
+        assertEquals(NormalizedWeightEdit("20", 2, 2), normalizeRepsEdit("0", "020", 3, 3))
+        assertEquals(NormalizedWeightEdit("10000", 5, 5), normalizeRepsEdit("1000", "10000", 5, 5))
+        assertEquals(NormalizedWeightEdit("1000", 4, 4), normalizeRepsEdit("1000", "10001", 5, 5))
+        assertEquals(NormalizedWeightEdit("8", 1, 1), normalizeRepsEdit("8", "8.", 2, 2))
+        assertEquals(NormalizedWeightEdit("8", 1, 1), normalizeRepsEdit("8", "-8", 1, 1))
+        assertEquals(NormalizedWeightEdit("8", 1, 1), normalizeRepsEdit("8", "99999999999999999999", 20, 20))
+    }
 }

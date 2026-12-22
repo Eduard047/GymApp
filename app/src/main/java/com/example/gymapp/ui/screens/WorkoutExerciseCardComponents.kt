@@ -76,8 +76,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import android.os.SystemClock
+import com.example.gymapp.util.NormalizedWeightEdit
+import com.example.gymapp.util.normalizeRepsEdit
 import com.example.gymapp.util.normalizeWeightEdit
+import com.example.gymapp.util.parseRepsInputOrNull
 import com.example.gymapp.util.parseWeightInputOrNull
+import com.example.gymapp.util.resolveRepsFieldCommit
 import com.example.gymapp.util.resolveWeightFieldCommit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,6 +125,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gymapp.R
+import com.example.gymapp.data.repository.WorkoutDataLimits
 import com.example.gymapp.data.repository.VoiceWorkoutDraftParser
 import androidx.compose.ui.graphics.Color
 import com.example.gymapp.ui.components.brandFillColor
@@ -803,19 +808,15 @@ internal fun SetEditorCapsules(
             onPlus = { onRepsChanged(steppedReps(reps, 1).toString()) },
             plusDescription = stringResource(R.string.active_workout_increase_reps)
         ) {
-            Text(
-                text = repsInput.ifBlank { "0" },
+            SetRepsField(
+                value = repsInput,
+                onValueChange = onRepsChanged,
+                enabled = enabled,
+                description = repsDescription,
                 // 3-digit reps shrink a little (and the step buttons narrow) rather than clip.
-                style = setEditorValueStyle().let { style ->
-                    if (repsInput.length > 2) style.copy(fontSize = 16.sp) else style
-                },
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.semantics {
-                    contentDescription = repsDescription
-                    stateDescription = repsInput
-                }
+                fontSize = if (repsInput.length > 2) 16.sp else SetEditorValueFontSize,
+                textAlign = TextAlign.Center,
+                minHeight = SetEditorCapsuleHeight
             )
         }
     }
@@ -851,12 +852,6 @@ internal fun SetEditorCapsules(
         }
     }
 }
-
-@Composable
-private fun setEditorValueStyle(): TextStyle = TextStyle(
-    fontSize = SetEditorValueFontSize,
-    fontWeight = FontWeight.SemiBold
-).tabularDigits()
 
 /**
  * One capsule of the set editor: step button, centred [content], step button. The step buttons are
@@ -1141,14 +1136,15 @@ internal fun rememberDecimalFormat(): NumberFormat {
     }
 }
 
-/** "60 kg × 8": editable weight (plain text, underline only while focused), read-only reps. */
+/** "60 kg × 8": editable weight and reps (plain text, underline only while focused). */
 @Composable
 internal fun SetValueLine(
     number: Int,
     weightInput: String,
     repsInput: String,
     enabled: Boolean,
-    onWeightChanged: (String) -> Unit
+    onWeightChanged: (String) -> Unit,
+    onRepsChanged: (String) -> Unit
 ) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val valueStyle = TextStyle(
@@ -1184,14 +1180,15 @@ internal fun SetValueLine(
                 .padding(start = 4.dp)
                 .clearAndSetSemantics {}
         )
-        Text(
-            text = repsInput.ifBlank { "0" },
-            style = valueStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .clearAndSetSemantics {}
+        SetRepsField(
+            value = repsInput,
+            onValueChange = onRepsChanged,
+            enabled = enabled,
+            description = formattedStringResource(R.string.active_workout_reps_field_cd, number),
+            fontSize = 30.sp,
+            // Start-aligned so the caret room sits after the digits and the gap after "×" stays put.
+            textAlign = TextAlign.Start,
+            modifier = Modifier.padding(start = 4.dp)
         )
     }
 }
@@ -1206,7 +1203,6 @@ internal class DecimalSeparatorTransformation(locale: java.util.Locale) : Visual
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class, FlowPreview::class)
 @Composable
 internal fun SetWeightField(
     value: String,
@@ -1215,12 +1211,80 @@ internal fun SetWeightField(
     description: String,
     fontSize: TextUnit
 ) {
+    // Typed '.' or ',' both show as the app language's separator; the stored text is untouched.
+    val locale = LocalConfiguration.current.locales[0]
+    val decimalSeparatorTransformation = remember(locale) { DecimalSeparatorTransformation(locale) }
+    SetNumberField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        description = description,
+        fontSize = fontSize,
+        textAlign = TextAlign.End,
+        keyboardType = KeyboardType.Decimal,
+        visualTransformation = decimalSeparatorTransformation,
+        isValid = { parseWeightInputOrNull(it) != null },
+        commit = ::resolveWeightFieldCommit,
+        normalize = { _, text, start, end -> normalizeWeightEdit(text, start, end) }
+    )
+}
+
+/** The reps counterpart of [SetWeightField]: whole numbers up to [WorkoutDataLimits.MAX_REPS]. */
+@Composable
+private fun SetRepsField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    description: String,
+    fontSize: TextUnit,
+    textAlign: TextAlign,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = Dp.Unspecified
+) {
+    SetNumberField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        description = description,
+        fontSize = fontSize,
+        textAlign = textAlign,
+        keyboardType = KeyboardType.Number,
+        visualTransformation = VisualTransformation.None,
+        isValid = { parseRepsInputOrNull(it) != null },
+        commit = ::resolveRepsFieldCommit,
+        normalize = ::normalizeRepsEdit,
+        modifier = modifier,
+        minHeight = minHeight
+    )
+}
+
+/**
+ * Inline numeric value: plain text until focused, then underlined with the whole value selected.
+ * Text that fails [isValid] when focus leaves is replaced by what [commit] returns for it.
+ */
+@OptIn(ExperimentalFoundationApi::class, FlowPreview::class)
+@Composable
+private fun SetNumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    description: String,
+    fontSize: TextUnit,
+    textAlign: TextAlign,
+    keyboardType: KeyboardType,
+    visualTransformation: VisualTransformation,
+    isValid: (String) -> Boolean,
+    commit: (text: String, lastValid: String?) -> String,
+    normalize: (previous: String, text: String, selectionStart: Int, selectionEnd: Int) -> NormalizedWeightEdit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = Dp.Unspecified
+) {
     val focusManager = LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    // Last valid weight text: a field left blank or unparseable reverts to it instead of becoming 0 kg.
+    // Last valid text: a field left blank or unparseable reverts to it instead of becoming 0.
     val lastValid = remember { arrayOfNulls<String>(1) }
-    if (parseWeightInputOrNull(value) != null) lastValid[0] = value
+    if (isValid(value)) lastValid[0] = value
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val wasFocused = remember { booleanArrayOf(false) }
@@ -1229,7 +1293,7 @@ internal fun SetWeightField(
             wasFocused[0] = true
         } else if (wasFocused[0]) {
             wasFocused[0] = false
-            val committed = resolveWeightFieldCommit(currentValue, lastValid[0])
+            val committed = commit(currentValue, lastValid[0])
             if (committed != currentValue) currentOnValueChange(committed)
         }
     }
@@ -1238,7 +1302,7 @@ internal fun SetWeightField(
         fontSize = fontSize,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.End
+        textAlign = textAlign
     ).tabularDigits()
     val placeholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     // Keep the focused field fully above the keyboard: wait until the keyboard's height stops
@@ -1260,9 +1324,6 @@ internal fun SetWeightField(
                 )
             }
     }
-    // Typed '.' or ',' both show as the app language's separator; the stored text is untouched.
-    val locale = LocalConfiguration.current.locales[0]
-    val decimalSeparatorTransformation = remember(locale) { DecimalSeparatorTransformation(locale) }
     // Fit the width to the measured text: at least one digit, at most six, plus room for the caret.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -1293,7 +1354,7 @@ internal fun SetWeightField(
                 // The tap that focused the field is placing the caret: keep the select-all instead.
                 fieldState = fieldState.copy(selection = TextRange(0, currentValue.length))
             } else {
-                val normalized = normalizeWeightEdit(edit.text, edit.selection.start, edit.selection.end)
+                val normalized = normalize(currentValue, edit.text, edit.selection.start, edit.selection.end)
                 fieldState = TextFieldValue(
                     text = normalized.text,
                     selection = TextRange(normalized.selectionStart, normalized.selectionEnd),
@@ -1308,36 +1369,46 @@ internal fun SetWeightField(
         textStyle = style,
         cursorBrush = SolidColor(primary),
         keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal,
+            keyboardType = keyboardType,
             imeAction = ImeAction.Done
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        visualTransformation = decimalSeparatorTransformation,
+        visualTransformation = visualTransformation,
         interactionSource = interaction,
-        modifier = Modifier
+        modifier = modifier
             .width(fieldWidth)
             .onSizeChanged { fieldSize = it }
             .bringIntoViewRequester(bringIntoView)
             .semantics { contentDescription = description },
         decorationBox = { innerTextField ->
-            Box(
-                modifier = Modifier.drawBehind {
-                    if (focused) {
-                        val stroke = 1.5.dp.toPx()
-                        drawLine(
-                            color = primary,
-                            start = Offset(0f, size.height - stroke / 2f),
-                            end = Offset(size.width, size.height - stroke / 2f),
-                            strokeWidth = stroke
-                        )
+            val alignment = when (textAlign) {
+                TextAlign.Start -> Alignment.CenterStart
+                TextAlign.Center -> Alignment.Center
+                else -> Alignment.CenterEnd
+            }
+            // [minHeight] grows the tap target only; the underline stays right under the digits.
+            Box(modifier = Modifier.heightIn(min = minHeight), contentAlignment = alignment) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .drawBehind {
+                            if (focused) {
+                                val stroke = 1.5.dp.toPx()
+                                drawLine(
+                                    color = primary,
+                                    start = Offset(0f, size.height - stroke / 2f),
+                                    end = Offset(size.width, size.height - stroke / 2f),
+                                    strokeWidth = stroke
+                                )
+                            }
+                        },
+                    contentAlignment = alignment
+                ) {
+                    if (value.isEmpty()) {
+                        Text(text = "0", style = style.copy(color = placeholderColor))
                     }
-                },
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                if (value.isEmpty()) {
-                    Text(text = "0", style = style.copy(color = placeholderColor))
+                    innerTextField()
                 }
-                innerTextField()
             }
         }
     )

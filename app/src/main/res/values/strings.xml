@@ -542,6 +542,9 @@
     <string name="active_workout_discard_message">The recorded and planned sets will be removed; saved workout history is not affected.</string>
     <string name="active_workout_discard_confirm">Discard workout</string>
     <string name="active_workout_discard_keep">Keep workout</string>
+    <string name="active_workout_no_sets_title">No sets logged yet</string>
+    <string name="active_workout_no_sets_message">Log at least one set to finish the workout.</string>
+    <string name="active_workout_no_sets_keep_training">Keep training</string>
     <string name="active_workout_watch_overlap_title">Another workout already covers this time</string>
     <string name="active_workout_watch_overlap_message">Save this workout too, or discard it?</string>
     <string name="active_workout_watch_overlap_keep_both">Keep both</string>

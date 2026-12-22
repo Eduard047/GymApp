@@ -511,6 +511,7 @@ fun ActiveWorkoutScreen(
     }
     val onVoiceStarted: () -> Unit = { recordedConfirmation = null }
     var showDiscardConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showNoLoggedSetsDialog by rememberSaveable { mutableStateOf(false) }
     var showNoteEditor by rememberSaveable { mutableStateOf(false) }
     /** Block id whose "Replace exercise" picker is open. */
     var replacingExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -541,7 +542,8 @@ fun ActiveWorkoutScreen(
             toolbar.canAdapt = adaptAvailable
             toolbar.canDiscard = !operationInProgress
             toolbar.showsFinish = finishAvailable
-            toolbar.canFinish = finishAvailable && uiState.completedSetCount > 0 && !operationInProgress
+            toolbar.canFinish = finishAvailable && !operationInProgress
+            toolbar.hasLoggedSets = uiState.completedSetCount > 0
             toolbar.previewAdaptation = onPreviewAdaptation
         }
     }
@@ -559,10 +561,14 @@ fun ActiveWorkoutScreen(
     LaunchedEffect(finishRequested) {
         if (finishRequested) {
             toolbarState?.finishRequested = false
-            if (finishAvailable && uiState.completedSetCount > 0 && !operationInProgress) {
-                when (activeWorkoutFinishDecision(uiState.completedSetCount, uiState.totalSetCount)) {
-                    ActiveWorkoutFinishDecision.FinishNow -> onFinishWorkout()
-                    is ActiveWorkoutFinishDecision.ConfirmUnlogged -> showFinishWorkoutConfirmation = true
+            if (finishAvailable && !operationInProgress) {
+                if (uiState.completedSetCount <= 0) {
+                    showNoLoggedSetsDialog = true
+                } else {
+                    when (activeWorkoutFinishDecision(uiState.completedSetCount, uiState.totalSetCount)) {
+                        ActiveWorkoutFinishDecision.FinishNow -> onFinishWorkout()
+                        is ActiveWorkoutFinishDecision.ConfirmUnlogged -> showFinishWorkoutConfirmation = true
+                    }
                 }
             }
         }
@@ -1136,6 +1142,33 @@ fun ActiveWorkoutScreen(
             }
         )
     }
+    // A set logged meanwhile (for example from the watch) makes the message untrue, so it goes away.
+    if (showNoLoggedSetsDialog && uiState.completedSetCount == 0) {
+        GymAlertDialog(
+            onDismissRequest = { showNoLoggedSetsDialog = false },
+            title = stringResource(R.string.active_workout_no_sets_title),
+            text = { Text(text = stringResource(R.string.active_workout_no_sets_message)) },
+            confirmButton = {
+                GymAlertDialogButton(
+                    onClick = {
+                        showNoLoggedSetsDialog = false
+                        showDiscardConfirmation = true
+                    },
+                    role = GymAlertDialogButtonRole.Destructive
+                ) {
+                    Text(text = stringResource(R.string.active_workout_discard_confirm))
+                }
+            },
+            dismissButton = {
+                GymAlertDialogButton(
+                    onClick = { showNoLoggedSetsDialog = false },
+                    role = GymAlertDialogButtonRole.Cancel
+                ) {
+                    Text(text = stringResource(R.string.active_workout_no_sets_keep_training))
+                }
+            }
+        )
+    }
     if (showDiscardConfirmation) {
         GymAlertDialog(
             onDismissRequest = { if (!uiState.isDiscarding) showDiscardConfirmation = false },
@@ -1217,6 +1250,7 @@ class ActiveWorkoutToolbarState {
     var discardRequested by mutableStateOf(false)
     var showsFinish by mutableStateOf(false)
     var canFinish by mutableStateOf(false)
+    var hasLoggedSets by mutableStateOf(false)
     var finishRequested by mutableStateOf(false)
     var previewAdaptation: (String, Int, Long?) -> Unit = { _, _, _ -> }
 
@@ -1227,6 +1261,7 @@ class ActiveWorkoutToolbarState {
         discardRequested = false
         showsFinish = false
         canFinish = false
+        hasLoggedSets = false
         finishRequested = false
         previewAdaptation = { _, _, _ -> }
     }
@@ -1251,7 +1286,10 @@ fun ActiveWorkoutFinishAction(state: ActiveWorkoutToolbarState) {
         Text(
             text = stringResource(R.string.active_workout_toolbar_finish),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.4f),
+            // Subdued until a set is logged; it stays tappable then, to say why it cannot finish yet.
+            color = MaterialTheme.colorScheme.primary.copy(
+                alpha = if (enabled && state.hasLoggedSets) 1f else 0.4f
+            ),
             maxLines = 1
         )
     }
@@ -2854,7 +2892,8 @@ private fun CurrentSetCard(
                 weightInput = set.weightInput,
                 repsInput = set.repsInput,
                 enabled = editorsEnabled,
-                onWeightChanged = onWeightChanged
+                onWeightChanged = onWeightChanged,
+                onRepsChanged = onRepsChanged
             )
             SetStepCapsules(
                 weightInput = set.weightInput,

@@ -560,6 +560,9 @@
     <string name="active_workout_discard_message">Записані й заплановані підходи буде видалено; збережена історія не зміниться.</string>
     <string name="active_workout_discard_confirm">Відкинути тренування</string>
     <string name="active_workout_discard_keep">Залишити тренування</string>
+    <string name="active_workout_no_sets_title">Поки немає записаних підходів</string>
+    <string name="active_workout_no_sets_message">Запишіть хоча б один підхід, щоб завершити тренування.</string>
+    <string name="active_workout_no_sets_keep_training">Продовжити тренування</string>
     <string name="active_workout_watch_overlap_title">На цей час уже є інше тренування</string>
     <string name="active_workout_watch_overlap_message">Зберегти й це тренування чи відкинути його?</string>
     <string name="active_workout_watch_overlap_keep_both">Залишити обидва</string>
