@@ -447,7 +447,7 @@ public extension TrainingGoal {
     var gymDisplayName: String {
         switch self {
         case .aestheticFatLoss:
-            gymText("Aesthetic Cut", "Естетика / сушка", "Эстетика/сушка", languageCode: gymCurrentLanguageCode())
+            gymText("Aesthetic Cut", "Рельєф", "Рельеф", languageCode: gymCurrentLanguageCode())
         case .muscleGain:
             gymText("Muscle Gain", "Набір м’язів", "Набор мышц", languageCode: gymCurrentLanguageCode())
         case .strength:

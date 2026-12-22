@@ -576,9 +576,9 @@ public enum GamificationEngine {
                     cadence: .daily,
                     title: missionText("Quality sets", "Якісні підходи", "Качественные подходы"),
                     description: missionText(
-                        "Complete a sustainable number of working sets today.",
-                        "Виконати реалістичну кількість робочих підходів сьогодні.",
-                        "Выполнить реалистичное количество рабочих подходов сегодня."
+                        "Do your target number of sets today.",
+                        "Зробіть потрібну кількість підходів сьогодні.",
+                        "Сделайте нужное число подходов сегодня."
                     ),
                     systemImage: "list.number",
                     target: dailySetTarget,
@@ -589,9 +589,9 @@ public enum GamificationEngine {
                     cadence: .daily,
                     title: missionText("Balanced session", "Збалансоване тренування", "Сбалансированная тренировка"),
                     description: missionText(
-                        "Train a realistic number of exercises today.",
-                        "Виконати реалістичну кількість вправ сьогодні.",
-                        "Выполнить реалистичное количество упражнений сегодня."
+                        "Do your target number of exercises today.",
+                        "Зробіть потрібну кількість вправ сьогодні.",
+                        "Сделайте нужное число упражнений сегодня."
                     ),
                     systemImage: "square.grid.2x2",
                     target: dailyExerciseTarget,
@@ -617,9 +617,9 @@ public enum GamificationEngine {
                     cadence: .weekly,
                     title: missionText("Active days", "Активні дні", "Активные дни"),
                     description: missionText(
-                        "Train on a realistic number of separate days this week.",
-                        "Тренуватися реалістичну кількість окремих днів цього тижня.",
-                        "Тренироваться реалистичное количество отдельных дней на этой неделе."
+                        "Train on your target number of days this week.",
+                        "Тренуйтеся потрібну кількість днів цього тижня.",
+                        "Тренируйтесь нужное число дней на этой неделе."
                     ),
                     systemImage: "calendar.badge.checkmark",
                     target: weeklyDayTarget,
@@ -658,9 +658,9 @@ public enum GamificationEngine {
                     cadence: .monthly,
                     title: missionText("Sustainable sets", "Сталий обсяг підходів", "Стабильный объём подходов"),
                     description: missionText(
-                        "Accumulate a realistic number of working sets this month.",
-                        "Набрати реалістичну кількість робочих підходів цього місяця.",
-                        "Набрать реалистичное количество рабочих подходов в этом месяце."
+                        "Do your target number of sets this month.",
+                        "Зробіть потрібну кількість підходів цього місяця.",
+                        "Сделайте нужное число подходов в этом месяце."
                     ),
                     systemImage: "list.number",
                     target: monthlySetTarget,

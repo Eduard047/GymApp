@@ -2094,6 +2094,20 @@ struct ActiveWorkoutView: View {
                 }
             }
 
+            let platesButton = Group {
+                if usesPlateCalculator(exercise) {
+                    PlateCalculatorButton(weight: set.weight)
+                }
+            }
+            let previousButton = Group {
+                if showsPrevious, let last, let repeatWeight, let repeatReps {
+                    previousPerformanceButton(
+                        last: last, repeatWeight: repeatWeight, repeatReps: repeatReps,
+                        isBodyweight: isBodyweightExercise, set: set, draft: draft
+                    )
+                }
+            }
+
             if dynamicTypeSize.isAccessibilitySize {
                 // The title, Plates chip and trash do not fit one row at accessibility
                 // sizes: the chip drops below instead of stretching the whole card.
@@ -2103,36 +2117,30 @@ struct ActiveWorkoutView: View {
                         Spacer(minLength: 8)
                         deleteButton
                     }
-                    if usesPlateCalculator(exercise) {
-                        PlateCalculatorButton(weight: set.weight)
-                    }
+                    platesButton
                 }
+                previousButton
             } else {
-                HStack(spacing: 8) {
-                    setTitle
-
-                    if usesPlateCalculator(exercise) {
-                        PlateCalculatorButton(weight: set.weight)
+                // The "previous" caption shares the header only when it fits in full;
+                // otherwise it takes its own line under it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        setTitle
+                        platesButton
+                        Spacer(minLength: 8)
+                        previousButton
+                        deleteButton
                     }
-
-                    Spacer(minLength: 8)
-
-                    if dynamicTypeSize < .xxxLarge, showsPrevious, let last, let repeatWeight, let repeatReps {
-                        previousPerformanceButton(
-                            last: last, repeatWeight: repeatWeight, repeatReps: repeatReps,
-                            isBodyweight: isBodyweightExercise, set: set, draft: draft
-                        )
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            setTitle
+                            platesButton
+                            Spacer(minLength: 8)
+                            deleteButton
+                        }
+                        previousButton
                     }
-
-                    deleteButton
                 }
-            }
-
-            if dynamicTypeSize >= .xxxLarge, showsPrevious, let last, let repeatWeight, let repeatReps {
-                previousPerformanceButton(
-                    last: last, repeatWeight: repeatWeight, repeatReps: repeatReps,
-                    isBodyweight: isBodyweightExercise, set: set, draft: draft
-                )
             }
 
             if isListeningHere {
@@ -2140,11 +2148,13 @@ struct ActiveWorkoutView: View {
             } else {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Spacer(minLength: 0)
-                TextField(
-                    "0",
+                GymNumberTextField(
                     value: weightBinding(setID: set.id),
-                    format: GymWeightFieldFormat(languageCode: gymCurrentLanguageCode())
+                    isFocused: focusedSetField == .weight(set.id),
+                    format: GymWeightFieldFormat(languageCode: gymCurrentLanguageCode()).format,
+                    parse: GymWeightFieldFormat.parse
                 )
+                .id(set.id)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .gymScaledFont(size: 30, weight: .semibold, relativeTo: .title, monospacedDigit: true, maxScale: 1.5)
@@ -2171,11 +2181,13 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(GymTheme.textSecondary)
                     .accessibilityHidden(true)
 
-                TextField(
-                    "0",
+                GymNumberTextField(
                     value: repsBinding(setID: set.id),
-                    format: GymRepsFieldFormat(languageCode: gymCurrentLanguageCode())
+                    isFocused: focusedSetField == .reps(set.id),
+                    format: GymRepsFieldFormat(languageCode: gymCurrentLanguageCode()).format,
+                    parse: GymRepsFieldFormat.parse
                 )
+                .id(set.id)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.leading)
                 .gymScaledFont(size: 30, weight: .semibold, relativeTo: .title, monospacedDigit: true, maxScale: 1.5)
@@ -2310,6 +2322,8 @@ struct ActiveWorkoutView: View {
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.75)
             .multilineTextAlignment(.leading)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(draft.commitIntent != nil)

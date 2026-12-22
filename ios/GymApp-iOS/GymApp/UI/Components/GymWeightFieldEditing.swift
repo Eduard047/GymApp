@@ -44,13 +44,18 @@ extension View {
 
 /// A number field that writes `value` while the user types, so Save, Start or Close tapped with
 /// the keyboard still up read what is on screen (`TextField(value:format:)` commits only when
-/// editing ends). The text is tidied to the value when the field loses focus.
+/// editing ends). The text is tidied to the value when the field loses focus. While the text is
+/// blank or invalid the value goes back to the one the field had when it gained focus.
 struct GymNumberTextField<Value: Equatable>: View {
     @Binding private var value: Value
     private let isFocused: Bool
     private let format: (Value) -> String
     private let parse: (String) -> Value?
     @State private var text: String
+    /// The value from before this edit, restored while the typed text means no number.
+    @State private var initial: Value?
+    /// The value the field itself wrote last; any other change came from outside (steppers, voice).
+    @State private var written: Value?
 
     init(
         value: Binding<Value>,
@@ -72,18 +77,26 @@ struct GymNumberTextField<Value: Equatable>: View {
                 get: { text },
                 set: { typed in
                     text = typed
-                    if let parsed = GymNumberFieldCommit.value(typed: typed, current: value, parse: parse) {
-                        value = parsed
+                    if let committed = GymNumberFieldCommit.value(
+                        typed: typed, current: value, initial: initial, parse: parse
+                    ) {
+                        written = committed
+                        value = committed
                     }
                 }
             )
         )
         .onChange(of: value) { _, newValue in
+            guard newValue != written else { return }
+            written = nil
+            if isFocused { initial = newValue }
             if GymNumberFieldCommit.needsRewrite(text, for: newValue, parse: parse) {
                 text = format(newValue)
             }
         }
-        .onChange(of: isFocused) { _, focused in
+        .onChange(of: isFocused, initial: true) { _, focused in
+            initial = focused ? value : nil
+            written = nil
             if !focused { text = format(value) }
         }
     }

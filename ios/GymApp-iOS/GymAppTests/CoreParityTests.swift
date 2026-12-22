@@ -14085,7 +14085,7 @@ final class CoreParityTests: XCTestCase {
         XCTAssertFalse(smartCoachSource.contains("selection: $profile.split"))
         for exactValue in [
             "Upper / Lower", "Верх / низ", "Верх/низ",
-            "Aesthetic Cut", "Естетика / сушка", "Эстетика/сушка",
+            "Aesthetic Cut", "Рельєф", "Рельеф",
             "Deficit", "Дефіцит", "Дефицит"
         ] {
             XCTAssertTrue(guidanceSource.contains("\"\(exactValue)\""))
@@ -14190,7 +14190,7 @@ final class CoreParityTests: XCTestCase {
             "Не гасить экран на тренировке", "Не вимикати екран на тренуванні", "Keep screen on in workouts",
             "gymText(\"Garmin\", \"Garmin\", \"Garmin\"", "Годинники", "Часы",
             "Короткий обзор приложения", "Короткий огляд застосунку", "Quick tour of the app",
-            "Резервные копии и диагностика", "Друзья и live"
+            "Резервные копии и диагностика", "Друзья и совместные тренировки"
         ] {
             XCTAssertTrue(profile.contains(copy), copy)
         }

@@ -353,7 +353,7 @@ struct ProfileView: View {
     }
 
     private var friendsTitle: String {
-        gymText("Friends & live", "Друзі та live", "Друзья и live", languageCode: languageCode)
+        gymText("Friends & live", "Друзі та спільні тренування", "Друзья и совместные тренировки", languageCode: languageCode)
     }
 
     private var friendsPendingCount: Int {
@@ -456,7 +456,7 @@ struct ProfileView: View {
     /// In-app Haptics switch (DESIGN.md "Feedback and haptics"): gates every
     /// haptic the app plays; stored on this device only.
     private var hapticsRow: some View {
-        let label = Text(gymText("Haptics", "Тактильний відгук", "Тактильный отклик", languageCode: languageCode))
+        let label = Text(gymText("Haptics", "Вібрація в застосунку", "Вибрация в приложении", languageCode: languageCode))
             .font(.body)
             .foregroundStyle(GymTheme.textPrimary)
         return Group {
@@ -467,7 +467,7 @@ struct ProfileView: View {
                     Toggle(isOn: $hapticsEnabled) { label }
                         .labelsHidden()
                         .tint(GymTheme.primaryAction)
-                        .accessibilityLabel(gymText("Haptics", "Тактильний відгук", "Тактильный отклик", languageCode: languageCode))
+                        .accessibilityLabel(gymText("Haptics", "Вібрація в застосунку", "Вибрация в приложении", languageCode: languageCode))
                 }
             } else {
                 HStack(spacing: 12) {
@@ -1573,8 +1573,19 @@ private struct ProfileFriendsScreen: View {
                 retryPendingNativePushScroll(using: proxy, allowFallback: false)
             }
         }
-        .navigationTitle(gymText("Friends & live", "Друзі та live", "Друзья и live", languageCode: languageCode))
+        .navigationTitle(gymText("Friends & live", "Друзі та спільні тренування", "Друзья и совместные тренировки", languageCode: languageCode))
         .navigationBarTitleDisplayMode(.inline)
+        // The inline title truncates the longer ru/uk names; this one wraps.
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(gymText("Friends & live", "Друзі та спільні тренування", "Друзья и совместные тренировки", languageCode: languageCode))
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
         .gymTopBannerInset()
     }
 

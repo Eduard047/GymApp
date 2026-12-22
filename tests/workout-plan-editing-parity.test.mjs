@@ -538,14 +538,14 @@ test("iOS exposes the same direct Start plan, Edit plan, and editor order", asyn
   );
   for (const copy of [
     "Goal", "Ціль", "Цель",
-    "Split", "Спліт", "Сплит",
+    "Split", "Схема тренувань", "Схема тренировок",
     "Workouts per week", "Тренувань на тиждень", "Тренировок в неделю"
   ]) {
     assert.ok(iosTrainingSettings.includes(`"${copy}"`), `Missing exact iOS Training settings copy: ${copy}`);
   }
   for (const copy of [
     "Upper / Lower", "Верх / низ", "Верх/низ",
-    "Aesthetic Cut", "Естетика / сушка", "Эстетика/сушка"
+    "Aesthetic Cut", "Рельєф", "Рельеф"
   ]) {
     assert.ok(iosTrainingGuidance.includes(`"${copy}"`), `Missing exact iOS Coach setting copy: ${copy}`);
   }

@@ -1296,6 +1296,20 @@ struct AddWorkoutView: View {
                     languageCode: gymCurrentLanguageCode()
                 )
             )
+            if drafts.isEmpty {
+                Text(
+                    gymText(
+                        "Add an exercise to start",
+                        "Додайте вправу, щоб почати",
+                        "Добавьте упражнение, чтобы начать",
+                        languageCode: gymCurrentLanguageCode()
+                    )
+                )
+                .font(.footnote)
+                .foregroundStyle(GymTheme.textSecondary)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+            }
         }
     }
 

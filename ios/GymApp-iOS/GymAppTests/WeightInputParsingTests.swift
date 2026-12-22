@@ -48,6 +48,25 @@ final class WeightInputParsingTests: XCTestCase {
         XCTAssertNil(GymNumberFieldCommit.value(typed: "0", current: 8, parse: GymRepsFieldFormat.parse))
     }
 
+    /// Feeds each text through the commit rule the way the field does during one edit.
+    private func committed<Value: Equatable>(
+        _ typed: [String], from initial: Value, parse: (String) -> Value?
+    ) -> Value {
+        typed.reduce(initial) { current, text in
+            GymNumberFieldCommit.value(typed: text, current: current, initial: initial, parse: parse)
+                ?? current
+        }
+    }
+
+    func testClearedNumberReturnsToTheValueFromBeforeTheEdit() {
+        let weight = GymWeightFieldFormat.parse
+        XCTAssertEqual(committed(["6", ""], from: 60.0, parse: weight), 60)
+        XCTAssertEqual(committed(["6", "", "8"], from: 60.0, parse: weight), 8)
+        XCTAssertEqual(committed(["6", "."], from: 60.0, parse: weight), 60)
+        XCTAssertEqual(committed(["6", "0"], from: 60.0, parse: weight), 0)
+        XCTAssertEqual(committed(["1", "0"], from: 8, parse: GymRepsFieldFormat.parse), 8)
+    }
+
     func testTypedTextIsNotReformattedWhileItMeansTheValue() {
         let weight = GymWeightFieldFormat.parse
         XCTAssertFalse(GymNumberFieldCommit.needsRewrite("2,", for: 2.0, parse: weight))

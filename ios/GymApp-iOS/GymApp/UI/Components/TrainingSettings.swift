@@ -51,7 +51,7 @@ struct TrainingSettingsView: View {
                         }
                     }
                     optionSection(
-                        gymText("Split", "Спліт", "Сплит", languageCode: languageCode)
+                        gymText("Split", "Схема тренувань", "Схема тренировок", languageCode: languageCode)
                     ) {
                         ForEach(Array(TrainingSplit.allCases.enumerated()), id: \.element) { index, split in
                             if index > 0 { sectionDivider }
