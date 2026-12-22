@@ -1070,6 +1070,7 @@ fun ActiveWorkoutScreen(
                 GymAlertDialogButton(
                     onClick = {
                         showFinishWorkoutConfirmation = false
+                        FocusedNumberField.commit()
                         onRecordRemainingAndFinish()
                     },
                     enabled = !operationInProgress
@@ -1143,7 +1144,11 @@ fun ActiveWorkoutScreen(
             }
         )
     }
-    // A set logged meanwhile (for example from the watch) makes the message untrue, so it goes away.
+    // A set logged meanwhile (for example from the watch) makes the message untrue, so it goes away
+    // and does not come back by itself after an undo.
+    LaunchedEffect(uiState.completedSetCount > 0) {
+        if (uiState.completedSetCount > 0) showNoLoggedSetsDialog = false
+    }
     if (showNoLoggedSetsDialog && uiState.completedSetCount == 0) {
         GymAlertDialog(
             onDismissRequest = { showNoLoggedSetsDialog = false },
@@ -2183,7 +2188,10 @@ private fun ActiveWorkoutSetRow(
     onVoiceStarted: () -> Unit = {},
     onVoiceCommandFeedback: (String, String?, (() -> Unit)?) -> Unit = { _, _, _ -> }
 ) {
-    val validSetInput = parseActiveWorkoutSetInput(set.weightInput, set.repsInput) != null
+    val validSetInput = parseActiveWorkoutSetInput(
+        FocusedNumberField.effective(set.weightInput),
+        FocusedNumberField.effective(set.repsInput)
+    ) != null
     // Upcoming, current and recorded rows have different heights: the rows below ease into place instead of
     // jumping when a set is logged (reduced motion: instant, the row swap itself is the state change).
     val reduceMotion = rememberReduceMotion()
@@ -2242,8 +2250,11 @@ private fun ActiveWorkoutSetRow(
                 onWeightChanged = onWeightChanged,
                 onRepsChanged = onRepsChanged,
                 onRecord = {
+                    val weight = FocusedNumberField.effective(set.weightInput)
+                    val reps = FocusedNumberField.effective(set.repsInput)
+                    FocusedNumberField.commit()
                     onRecord()
-                    onRecorded(set.weightInput.ifBlank { "0" }, set.repsInput.ifBlank { "0" })
+                    onRecorded(weight, reps)
                 },
                 onDelete = onDelete
             )
@@ -2962,14 +2973,23 @@ private fun CurrentSetCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                VoiceMicButton(enabled = editorsEnabled, onClick = voice.onMic)
+                VoiceMicButton(
+                    enabled = editorsEnabled,
+                    onClick = {
+                        FocusedNumberField.commit()
+                        voice.onMic()
+                    }
+                )
                 SetLogButton(
                     enabled = validSetInput && !operationInProgress,
                     isRecording = isRecording,
                     restDurationSeconds = restDurationSeconds,
                     onClick = {
+                        val weight = FocusedNumberField.effective(set.weightInput)
+                        val reps = FocusedNumberField.effective(set.repsInput)
+                        FocusedNumberField.commit()
                         onRecord()
-                        onRecorded(set.weightInput.ifBlank { "0" }, set.repsInput.ifBlank { "0" })
+                        onRecorded(weight, reps)
                     },
                     modifier = Modifier.weight(1f)
                 )

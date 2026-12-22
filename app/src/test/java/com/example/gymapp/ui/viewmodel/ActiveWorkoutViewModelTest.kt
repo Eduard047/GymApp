@@ -37,11 +37,7 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
-    fun validSetInputAcceptsBlankAsZeroExplicitZeroAndCommaDecimal() {
-        assertEquals(
-            ParsedActiveWorkoutSet(weight = 0.0, reps = 8),
-            parseActiveWorkoutSetInput("", "8")
-        )
+    fun validSetInputAcceptsExplicitZeroForBodyweightAndCommaDecimal() {
         assertEquals(
             ParsedActiveWorkoutSet(weight = 0.0, reps = 12),
             parseActiveWorkoutSetInput("0", "12")
@@ -49,6 +45,17 @@ class ActiveWorkoutViewModelTest {
         assertEquals(
             ParsedActiveWorkoutSet(weight = 82.5, reps = 8),
             parseActiveWorkoutSetInput("82,5", "8")
+        )
+    }
+
+    @Test
+    fun blankWeightNeverRecordsZeroKilograms() {
+        assertNull(parseActiveWorkoutSetInput("", "8"))
+        assertNull(parseActiveWorkoutSetInput("  ", "8"))
+        assertNull(parseActiveWorkoutSetDraft("", "8").weight)
+        assertEquals(
+            ParsedActiveWorkoutSetBatch.Invalid("a"),
+            parseActiveWorkoutSetBatch(listOf(ActiveWorkoutSetInputForBatch("a", "", "8")))
         )
     }
 
@@ -609,8 +616,8 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun draftParsingSavesEachValidHalfAndSkipsPartialText() {
         assertEquals(ActiveWorkoutSetDraft(82.5, 8), parseActiveWorkoutSetDraft("82,5", "8"))
-        // Cleared weight is 0 kg, exactly like recordSet's parser.
-        assertEquals(ActiveWorkoutSetDraft(0.0, 8), parseActiveWorkoutSetDraft("", "8"))
+        // A cleared weight keeps the stored value.
+        assertEquals(ActiveWorkoutSetDraft(null, 8), parseActiveWorkoutSetDraft("", "8"))
         // A half-typed field is skipped while the other valid half is still saved.
         assertEquals(ActiveWorkoutSetDraft(60.0, null), parseActiveWorkoutSetDraft("60", ""))
         assertEquals(ActiveWorkoutSetDraft(null, 5), parseActiveWorkoutSetDraft(".", "5"))

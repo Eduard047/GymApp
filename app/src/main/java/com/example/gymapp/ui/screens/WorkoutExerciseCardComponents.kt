@@ -70,6 +70,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableLongStateOf
@@ -763,10 +764,10 @@ internal fun SetEditorCapsules(
 ) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val format = rememberDecimalFormat()
-    val plan = weightStepPlan(weightForStepping(weightInput), allowedWeights)
+    val plan = weightStepPlan(weightForStepping(FocusedNumberField.effective(weightInput)), allowedWeights)
     val minusDelta = format.format(plan.minus.delta)
     val plusDelta = format.format(plan.plus.delta)
-    val reps = repsInput.trim().toIntOrNull()
+    val reps = FocusedNumberField.effective(repsInput).trim().toIntOrNull()
     val repsDescription = formattedStringResource(R.string.active_workout_reps_field_cd, number)
     val weightCapsule: @Composable (Modifier) -> Unit = { capsuleModifier ->
         SetValueCapsule(
@@ -1257,6 +1258,37 @@ private fun SetRepsField(
 }
 
 /**
+ * The one number field holding keyboard focus. A button tap moves no focus, so an action that reads or
+ * reorders inputs calls [commit] first: it synchronously hands the field's committed text (the pre-edit
+ * value for a cleared field) to its owner, before the action itself runs.
+ */
+internal object FocusedNumberField {
+    private var owner: Any? = null
+    private var commitAction: (() -> Unit)? = null
+    private var blankRestore by mutableStateOf<String?>(null)
+
+    fun publish(token: Any, restore: String?, commit: () -> Unit) {
+        owner = token
+        commitAction = commit
+        blankRestore = restore
+    }
+
+    fun release(token: Any) {
+        if (owner !== token) return
+        owner = null
+        commitAction = null
+        blankRestore = null
+    }
+
+    fun commit() {
+        commitAction?.invoke()
+    }
+
+    /** [input] as [commit] would leave it: blank only while being edited, so it stands for the pre-edit value. */
+    fun effective(input: String): String = if (input.isBlank()) blankRestore ?: input else input
+}
+
+/**
  * Inline numeric value: plain text until focused, then underlined with the whole value selected.
  * When the field loses focus or leaves composition, its text is replaced by what [commit] returns for
  * it, given the value to restore (see [NumberFieldFocus]).
@@ -1297,8 +1329,19 @@ private fun SetNumberField(
     }
     // Removed while focused (voice line, scroll): no focus loss arrives. [onValueChange] is this
     // set's own callback; where it is index based, a removed row's index no longer exists.
+    val token = remember { Any() }
+    SideEffect {
+        if (focused) {
+            FocusedNumberField.publish(token, focus[0]?.restoreTo?.takeIf { value.isBlank() }, ::commitFocus)
+        } else {
+            FocusedNumberField.release(token)
+        }
+    }
     DisposableEffect(Unit) {
-        onDispose { commitFocus() }
+        onDispose {
+            commitFocus()
+            FocusedNumberField.release(token)
+        }
     }
     val primary = MaterialTheme.colorScheme.primary
     val style = TextStyle(
@@ -1440,8 +1483,8 @@ internal fun SetStepCapsules(
     onWeightChanged: (String) -> Unit,
     onRepsChanged: (String) -> Unit
 ) {
-    val plan = weightStepPlan(weightForStepping(weightInput), allowedWeights)
-    val reps = repsInput.trim().toIntOrNull()
+    val plan = weightStepPlan(weightForStepping(FocusedNumberField.effective(weightInput)), allowedWeights)
+    val reps = FocusedNumberField.effective(repsInput).trim().toIntOrNull()
     val minusDelta = format.format(plan.minus.delta)
     val plusDelta = format.format(plan.plus.delta)
     val weightValue = weightForStepping(weightInput)?.let { format.format(it) } ?: weightInput

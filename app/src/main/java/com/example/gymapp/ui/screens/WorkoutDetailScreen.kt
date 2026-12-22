@@ -2527,8 +2527,14 @@ private fun SavedSetEditor(
             onDelete = onDelete
         )
         Button(
-            onClick = { onSave(weightText.ifBlank { "0" }, repsText) },
-            enabled = parseActiveWorkoutSetInput(weightText, repsText) != null,
+            onClick = {
+                FocusedNumberField.commit()
+                onSave(weightText, repsText)
+            },
+            enabled = parseActiveWorkoutSetInput(
+                FocusedNumberField.effective(weightText),
+                FocusedNumberField.effective(repsText)
+            ) != null,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)

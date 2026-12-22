@@ -607,12 +607,8 @@ internal fun parseActiveWorkoutSetInput(
     weightInput: String,
     repsInput: String
 ): ParsedActiveWorkoutSet? {
-    val normalizedWeight = weightInput.trim()
-    val weight = if (normalizedWeight.isEmpty()) {
-        0.0
-    } else {
-        parseWeightInputOrNull(normalizedWeight) ?: return null
-    }
+    // Blank is an edit in progress, never 0 kg.
+    val weight = parseWeightInputOrNull(weightInput.trim()) ?: return null
     val normalizedReps = repsInput.trim()
     if (normalizedReps.length > MAX_ACTIVE_REPS_INPUT_LENGTH) return null
     val reps = normalizedReps.toIntOrNull() ?: return null
@@ -2641,13 +2637,12 @@ internal class ActiveWorkoutSetRecordGate {
 internal data class ActiveWorkoutSetDraft(val weight: Double?, val reps: Int?)
 
 /**
- * Same rules as [parseActiveWorkoutSetInput] (blank weight means 0 kg), but each field stands alone so
- * a valid weight is saved while reps is mid-edit. Reps cannot be blank: a cleared reps field keeps the
- * stored value instead of inventing one.
+ * Same rules as [parseActiveWorkoutSetInput], but each field stands alone so a valid weight is saved
+ * while reps is mid-edit. A cleared field keeps the stored value instead of inventing one.
  */
 internal fun parseActiveWorkoutSetDraft(weightInput: String, repsInput: String): ActiveWorkoutSetDraft {
     val normalizedWeight = weightInput.trim()
-    val weight = if (normalizedWeight.isEmpty()) 0.0 else parseWeightInputOrNull(normalizedWeight)
+    val weight = parseWeightInputOrNull(normalizedWeight)
     val normalizedReps = repsInput.trim()
     val reps = normalizedReps.takeIf { it.length <= MAX_ACTIVE_REPS_INPUT_LENGTH }
         ?.toIntOrNull()

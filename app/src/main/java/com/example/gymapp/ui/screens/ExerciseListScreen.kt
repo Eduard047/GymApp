@@ -1179,6 +1179,23 @@ fun ExerciseListScreen(
                 val trimmedQuery = searchQuery.trim()
                 val hasQuery = trimmedQuery.isNotEmpty()
                 val hasFilters = favoritesOnly || bodyFilter != ExerciseBodyFilter.All || muscleFilter != null
+                // A match hidden by filters already exists: offer to show it, not to create it again.
+                val hiddenMatch = hasQuery && hasFilters && filterAndSortExercises(
+                    exercises = uiState.exercises,
+                    exerciseWorkoutCounts = uiState.exerciseWorkoutCounts,
+                    muscleIdsByExerciseName = musclesByExercise,
+                    query = searchQuery,
+                    bodyFilter = ExerciseBodyFilter.All,
+                    muscleFilter = null,
+                    sortMode = sortMode,
+                    favoritesOnly = false,
+                    languageTag = languageTag
+                ).isNotEmpty()
+                val clearFilters = {
+                    favoritesOnly = false
+                    bodyFilter = ExerciseBodyFilter.All
+                    muscleFilter = null
+                }
                 EmptyStatePanel(
                     title = if (uiState.exercises.isEmpty()) {
                         stringResource(R.string.empty_exercises)
@@ -1191,27 +1208,30 @@ fun ExerciseListScreen(
                         stringResource(R.string.exercise_search_no_results_supporting)
                     },
                     actionLabel = when {
+                        hiddenMatch -> stringResource(R.string.exercise_search_clear_filters)
                         hasQuery -> formattedStringResource(R.string.exercise_search_create, trimmedQuery)
                         uiState.exercises.isEmpty() -> stringResource(R.string.action_add_exercise)
                         else -> null
                     },
                     onAction = {
-                        if (hasQuery) {
-                            onNameChange(trimmedQuery.take(WorkoutDataLimits.MAX_EXERCISE_NAME_LENGTH))
+                        if (hiddenMatch) {
+                            clearFilters()
+                        } else {
+                            if (hasQuery) {
+                                onNameChange(trimmedQuery.take(WorkoutDataLimits.MAX_EXERCISE_NAME_LENGTH))
+                            }
+                            isAddExerciseOpen = true
                         }
-                        isAddExerciseOpen = true
                     },
                     actionMaxLines = if (hasQuery) 1 else Int.MAX_VALUE,
-                    secondaryActionLabel = if (hasQuery || hasFilters) {
+                    secondaryActionLabel = if (!hiddenMatch && (hasQuery || hasFilters)) {
                         stringResource(R.string.exercise_search_clear_filters)
                     } else {
                         null
                     },
                     onSecondaryAction = {
                         searchQuery = ""
-                        favoritesOnly = false
-                        bodyFilter = ExerciseBodyFilter.All
-                        muscleFilter = null
+                        clearFilters()
                     }
                 )
             }

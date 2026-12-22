@@ -98,6 +98,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -588,6 +589,12 @@ fun AddWorkoutScreen(
                     onClick = when (primaryAction) {
                         WorkoutPlanPrimaryAction.StartSolo -> onStartWorkout
                         WorkoutPlanPrimaryAction.SendLiveInvite -> onSendLiveInvite
+                    }.let { action ->
+                        {
+                            // A field still being edited hands over its value before the plan is read.
+                            FocusedNumberField.commit()
+                            action()
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1537,6 +1544,14 @@ private fun ExerciseDraftCard(
             )
         }
 
+        // Set rows are addressed by index: a field being edited is committed before rows move or copy.
+        val focusManager = LocalFocusManager.current
+        val afterCommit: (() -> Unit) -> Unit = { action ->
+            FocusedNumberField.commit()
+            focusManager.clearFocus()
+            action()
+        }
+
         if (draft.sets.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 draft.sets.forEachIndexed { setIndex, set ->
@@ -1560,13 +1575,13 @@ private fun ExerciseDraftCard(
                         allowedWeights = allowedWeights,
                         onWeightChanged = { onWeightChanged(setIndex, it) },
                         onRepsChanged = { onRepsChanged(setIndex, it) },
-                        onApplyLastWeight = { onApplyLastWeightToSet(setIndex) },
-                        onCopyPrevious = { onCopyPreviousSet(setIndex) },
-                        onDuplicate = { onDuplicateSet(setIndex) },
+                        onApplyLastWeight = { afterCommit { onApplyLastWeightToSet(setIndex) } },
+                        onCopyPrevious = { afterCommit { onCopyPreviousSet(setIndex) } },
+                        onDuplicate = { afterCommit { onDuplicateSet(setIndex) } },
                         canApplyToAll = draft.sets.size > 1 &&
                             isValidWeightInput(set.weight) && isValidRepsInput(set.reps),
-                        onApplyToAll = { onApplySetToAllSets(setIndex) },
-                        onDelete = { onRemoveSet(setIndex) }
+                        onApplyToAll = { afterCommit { onApplySetToAllSets(setIndex) } },
+                        onDelete = { afterCommit { onRemoveSet(setIndex) } }
                     )
                 }
             }
