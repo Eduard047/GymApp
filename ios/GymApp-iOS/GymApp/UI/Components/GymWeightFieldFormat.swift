@@ -45,3 +45,40 @@ struct GymWeightFieldFormat: ParseableFormatStyle {
         }
     }
 }
+
+/// The editable reps text: plain ASCII digits within the stepper's bounds (`GymRepsStep`).
+/// Blank, zero, above-maximum and non-digit text does not parse, so the field keeps the previous value.
+struct GymRepsFieldFormat: ParseableFormatStyle {
+    var languageCode: String
+
+    nonisolated static func parse(_ text: String) -> Int? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.allSatisfy({ $0 >= "0" && $0 <= "9" }),
+              let reps = Int(trimmed),
+              reps >= GymRepsStep.minimum, reps <= GymRepsStep.maximum else {
+            return nil
+        }
+        return reps
+    }
+
+    /// Text kept while typing: digits only, without leading zeros.
+    static func sanitize(_ text: String) -> String {
+        GymNumericInputNormalizer.normalize(text.filter { $0 >= "0" && $0 <= "9" })
+    }
+
+    /// Never groups digits, so the value round-trips through the field.
+    func format(_ value: Int) -> String {
+        value.formatted(.number.grouping(.never).locale(gymAppLocale(languageCode: languageCode)))
+    }
+
+    var parseStrategy: Strategy { Strategy() }
+
+    struct Strategy: ParseStrategy {
+        func parse(_ value: String) throws -> Int {
+            guard let reps = GymRepsFieldFormat.parse(value) else {
+                throw CocoaError(.formatting)
+            }
+            return reps
+        }
+    }
+}

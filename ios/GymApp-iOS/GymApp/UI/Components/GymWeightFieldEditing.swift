@@ -1,11 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Editing behavior of the active workout's weight field: when it gains focus the whole value is
+/// Editing behavior of the weight and reps fields: when it gains focus the whole value is
 /// selected, so typing replaces it ("0" then "60" gives "60", not "060"); typed leading zeros are
-/// stripped as a safety net. Applies only while `isFocused` is true, so other text fields are untouched.
+/// stripped as a safety net (reps also drop non-digits). Applies only while `isFocused` is true, so other text fields are untouched.
 private struct GymWeightFieldEditing: ViewModifier {
     let isFocused: Bool
+    let normalize: (String) -> String
 
     func body(content: Content) -> some View {
         content
@@ -21,7 +22,7 @@ private struct GymWeightFieldEditing: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidChangeNotification)) { note in
                 guard isFocused, let field = note.object as? UITextField, field.isFirstResponder,
                       let text = field.text else { return }
-                let normalized = GymNumericInputNormalizer.normalize(text)
+                let normalized = normalize(text)
                 guard normalized != text else { return }
                 field.text = normalized
                 field.sendActions(for: .editingChanged)
@@ -32,6 +33,11 @@ private struct GymWeightFieldEditing: ViewModifier {
 extension View {
     /// Selects the weight on focus and strips typed leading zeros while `isFocused`.
     func gymWeightFieldEditing(isFocused: Bool) -> some View {
-        modifier(GymWeightFieldEditing(isFocused: isFocused))
+        modifier(GymWeightFieldEditing(isFocused: isFocused, normalize: GymNumericInputNormalizer.normalize))
+    }
+
+    /// Selects the reps on focus and keeps typed text to digits while `isFocused`.
+    func gymRepsFieldEditing(isFocused: Bool) -> some View {
+        modifier(GymWeightFieldEditing(isFocused: isFocused, normalize: GymRepsFieldFormat.sanitize))
     }
 }

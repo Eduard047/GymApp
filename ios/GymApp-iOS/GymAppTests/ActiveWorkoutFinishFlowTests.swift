@@ -101,4 +101,22 @@ final class ActiveWorkoutFinishFlowTests: XCTestCase {
         XCTAssertEqual(GymWeightFieldFormat.parse(GymNumericInputNormalizer.normalize("060")), 60)
         XCTAssertEqual(GymWeightFieldFormat.parse(GymNumericInputNormalizer.normalize("0,5")), 0.5)
     }
+
+    func testRepsInputParsesWithinStepperBounds() {
+        XCTAssertEqual(GymRepsFieldFormat.parse("20"), 20)
+        XCTAssertEqual(GymRepsFieldFormat.parse(" 012 "), 12)
+        XCTAssertEqual(GymRepsFieldFormat.parse("\(GymRepsStep.minimum)"), GymRepsStep.minimum)
+        XCTAssertEqual(GymRepsFieldFormat.parse("\(GymRepsStep.maximum)"), GymRepsStep.maximum)
+        for invalid in ["", "  ", "0", "-3", "+3", "1.5", "1,5", "abc", "\(GymRepsStep.maximum + 1)",
+                        "999999999999999999999999"] {
+            XCTAssertNil(GymRepsFieldFormat.parse(invalid), invalid)
+        }
+    }
+
+    func testRepsInputKeepsDigitsOnly() {
+        XCTAssertEqual(GymRepsFieldFormat.sanitize("08"), "8")
+        XCTAssertEqual(GymRepsFieldFormat.sanitize("1,5"), "15")
+        XCTAssertEqual(GymRepsFieldFormat.sanitize("-2a"), "2")
+        XCTAssertEqual(GymRepsFieldFormat.sanitize(""), "")
+    }
 }

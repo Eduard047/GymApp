@@ -899,6 +899,7 @@ struct GymSetDeleteButton: View {
 struct GymSetEditorCapsules: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var weightFieldFocused: Bool
+    @FocusState private var repsFieldFocused: Bool
 
     let position: Int
     @Binding var weight: Double
@@ -908,6 +909,8 @@ struct GymSetEditorCapsules: View {
     /// Parent-driven focus (the active screen's keyboard Done bar) and its report.
     var externalWeightFocus = false
     var onWeightFocusChange: ((Bool) -> Void)?
+    var externalRepsFocus = false
+    var onRepsFocusChange: ((Bool) -> Void)?
     var deleteAccessibilityLabel: String?
     var onDelete: (() -> Void)?
     /// Error border on the weight / reps capsule (plan-editor start validation).
@@ -934,6 +937,10 @@ struct GymSetEditorCapsules: View {
         .onChange(of: weightFieldFocused) { _, focused in onWeightFocusChange?(focused) }
         .onChange(of: externalWeightFocus) { _, focused in
             if weightFieldFocused != focused { weightFieldFocused = focused }
+        }
+        .onChange(of: repsFieldFocused) { _, focused in onRepsFocusChange?(focused) }
+        .onChange(of: externalRepsFocus) { _, focused in
+            if repsFieldFocused != focused { repsFieldFocused = focused }
         }
     }
 
@@ -1029,13 +1036,15 @@ struct GymSetEditorCapsules: View {
             ),
             isInvalid: repsInvalid
         ) {
-            Text(reps.formatted(.number.locale(gymAppLocale())))
+            TextField("0", value: $reps, format: GymRepsFieldFormat(languageCode: gymCurrentLanguageCode()))
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.center)
                 .gymScaledFont(size: 17, weight: .semibold, monospacedDigit: true, maxScale: 1.6)
                 .foregroundStyle(GymTheme.textPrimary)
-                .lineLimit(1)
-                // The capsule layout narrows the step buttons first; shrinking
-                // the digits is only the last resort.
-                .minimumScaleFactor(0.7)
+                .focused($repsFieldFocused)
+                .gymRepsFieldEditing(isFocused: repsFieldFocused)
+                .fixedSize()
+                .disabled(disabled)
                 .accessibilityLabel(
                     gymText(
                         "Repetitions for set \(position + 1)",
@@ -1044,7 +1053,9 @@ struct GymSetEditorCapsules: View {
                         languageCode: gymCurrentLanguageCode()
                     )
                 )
-                .accessibilityValue(reps.formatted(.number.locale(gymAppLocale())))
+                .frame(minWidth: 28, minHeight: gymSetEditorCapsuleHeight)
+                .contentShape(Rectangle())
+                .onTapGesture { if !disabled { repsFieldFocused = true } }
         }
     }
 }

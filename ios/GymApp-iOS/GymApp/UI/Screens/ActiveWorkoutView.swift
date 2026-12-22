@@ -230,6 +230,8 @@ struct ActiveWorkoutView: View {
     /// "Finish workout?" confirmation, shown only when planned sets remain
     /// unrecorded (they are not saved to history). Re-derives the live draft.
     @State private var showingFinishConfirmation = false
+    /// "Finish" was tapped before any set was logged.
+    @State private var showingNothingLoggedAlert = false
     /// "Another workout already covers this time": a watch or health-import workout overlaps
     /// the draft being finished, so saving it too could duplicate the session.
     @State private var showingWatchOverlapConfirmation = false
@@ -258,7 +260,18 @@ struct ActiveWorkoutView: View {
     @State private var nextSetScrollRequest: NextSetScrollRequest?
     @State private var setRowVisibility = SetRowVisibilityTracker()
     @State private var expandedSetIDs = Set<UUID>()
-    @FocusState private var focusedWeightSetID: UUID?
+    /// The set number field being edited.
+    private enum SetField: Hashable {
+        case weight(UUID), reps(UUID)
+
+        var setID: UUID {
+            switch self {
+            case .weight(let id), .reps(let id): return id
+            }
+        }
+    }
+
+    @FocusState private var focusedSetField: SetField?
     /// The set whose Log tap is waiting for the weight field's commit (see
     /// `recordSet`). A second tap on the same set while this is set is ignored:
     /// it would otherwise take the synchronous path with the stale render-time
@@ -374,14 +387,14 @@ struct ActiveWorkoutView: View {
         )
     }
 
-    /// The decimal pad has no return key, so a bar docked above the keyboard
+    /// Decimal and number pads have no return key, so a bar docked above the keyboard
     /// lets the user dismiss it. It rides the keyboard safe area, which also
     /// keeps the focused set and its Log button in view.
     private var weightKeyboardDoneBar: some View {
         HStack {
             Spacer()
             Button(gymLocalized("Done")) {
-                focusedWeightSetID = nil
+                focusedSetField = nil
             }
             .font(.body.weight(.semibold))
             .foregroundStyle(GymTheme.primary)
@@ -457,7 +470,7 @@ struct ActiveWorkoutView: View {
                     onMove: { id, _, to in moveExercise(id: id, to: to) }
                 )
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if focusedWeightSetID != nil {
+                    if focusedSetField != nil {
                         weightKeyboardDoneBar
                     }
                 }
@@ -469,23 +482,23 @@ struct ActiveWorkoutView: View {
                     Task { @MainActor in
                         try? await Task.sleep(nanoseconds: reduceMotion ? 80_000_000 : 400_000_000)
                         guard nextSetScrollRequest == request,
-                              focusedWeightSetID == nil,
+                              focusedSetField == nil,
                               !setRowVisibility.isFullyVisible(request.setID) else { return }
                         withAnimation(GymMotion.animation(reduceMotion: reduceMotion)) {
                             scrollProxy.scrollTo(request.setID, anchor: .center)
                         }
                     }
                 }
-                .onChange(of: focusedWeightSetID) { _, focusedID in
-                    guard let focusedID else { return }
+                .onChange(of: focusedSetField) { _, field in
+                    guard let field else { return }
                     // Once the keyboard and the Done bar have taken their
                     // space, bring the focused set (and its Log button) into
                     // view. One non-animated jump per focus change; scrolling
                     // never alters focus, so this cannot re-trigger itself.
                     Task { @MainActor in
                         try? await Task.sleep(nanoseconds: 350_000_000)
-                        guard focusedWeightSetID == focusedID else { return }
-                        scrollProxy.scrollTo(focusedID, anchor: .center)
+                        guard focusedSetField == field else { return }
+                        scrollProxy.scrollTo(field.setID, anchor: .center)
                     }
                 }
                 }
@@ -634,8 +647,9 @@ struct ActiveWorkoutView: View {
                     Text(ActiveWorkoutFinishCopy.finishButton(languageCode: gymCurrentLanguageCode()))
                         .fontWeight(.semibold)
                 }
-                .tint(GymTheme.primary)
-                .disabled((currentDraft?.completedSetCount ?? 0) == 0)
+                // Subdued while nothing is logged, but tappable: the tap explains why.
+                .tint((currentDraft?.completedSetCount ?? 0) == 0 ? GymTheme.textSecondary : GymTheme.primary)
+                .disabled(currentDraft == nil || pendingRecordSetID != nil)
             }
         }
         .interactiveDismissDisabled(false)
@@ -854,6 +868,29 @@ struct ActiveWorkoutView: View {
         } message: {
             Text(ActiveWorkoutFinishCopy.watchOverlapMessage(languageCode: gymCurrentLanguageCode()))
         }
+        .alert(
+            ActiveWorkoutFinishCopy.nothingLoggedTitle(languageCode: gymCurrentLanguageCode()),
+            isPresented: $showingNothingLoggedAlert
+        ) {
+            Button(
+                ActiveWorkoutFinishCopy.keepTrainingButton(languageCode: gymCurrentLanguageCode()),
+                role: .cancel
+            ) {}
+            Button(
+                gymText(
+                    "Discard workout",
+                    "Відкинути тренування",
+                    "Удалить тренировку",
+                    languageCode: gymCurrentLanguageCode()
+                ),
+                role: .destructive
+            ) {
+                // Raise the discard confirmation after this alert has started closing.
+                DispatchQueue.main.async { showingDiscardConfirmation = true }
+            }
+        } message: {
+            Text(ActiveWorkoutFinishCopy.nothingLoggedMessage(languageCode: gymCurrentLanguageCode()))
+        }
         .task(id: workoutStore.accountStorageKey) {
             reloadCues()
             reloadRestTimes()
@@ -885,8 +922,8 @@ struct ActiveWorkoutView: View {
             updateKeepAwake(scenePhase: phase)
             if phase != .active {
                 cancelVoiceCommand()
-                // The weight field commits only on focus loss; commit before iOS can kill the app.
-                focusedWeightSetID = nil
+                // Set fields commit only on focus loss; commit before iOS can kill the app.
+                focusedSetField = nil
             }
             if phase == .active {
                 Task { await restTimers.refreshNotificationAuthorization() }
@@ -2114,11 +2151,11 @@ struct ActiveWorkoutView: View {
                 .foregroundStyle(GymTheme.textPrimary)
                 .fixedSize()
                 .disabled(fieldsDisabled)
-                .focused($focusedWeightSetID, equals: set.id)
-                .gymWeightFieldEditing(isFocused: focusedWeightSetID == set.id)
+                .focused($focusedSetField, equals: .weight(set.id))
+                .gymWeightFieldEditing(isFocused: focusedSetField == .weight(set.id))
                 .overlay(alignment: .bottom) {
                     Rectangle()
-                        .fill(focusedWeightSetID == set.id ? GymTheme.primary : Color.clear)
+                        .fill(focusedSetField == .weight(set.id) ? GymTheme.primary : Color.clear)
                         .frame(height: 1.5)
                 }
                 .accessibilityLabel(weightAccessibilityLabel(position: position))
@@ -2134,10 +2171,32 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(GymTheme.textSecondary)
                     .accessibilityHidden(true)
 
-                Text(set.reps.formatted(.number.locale(gymAppLocale())))
-                    .gymScaledFont(size: 30, weight: .semibold, relativeTo: .title, monospacedDigit: true, maxScale: 1.5)
-                    .foregroundStyle(GymTheme.textPrimary)
-                    .accessibilityHidden(true)
+                TextField(
+                    "0",
+                    value: repsBinding(setID: set.id),
+                    format: GymRepsFieldFormat(languageCode: gymCurrentLanguageCode())
+                )
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.leading)
+                .gymScaledFont(size: 30, weight: .semibold, relativeTo: .title, monospacedDigit: true, maxScale: 1.5)
+                .foregroundStyle(GymTheme.textPrimary)
+                .fixedSize()
+                .disabled(fieldsDisabled)
+                .focused($focusedSetField, equals: .reps(set.id))
+                .gymRepsFieldEditing(isFocused: focusedSetField == .reps(set.id))
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(focusedSetField == .reps(set.id) ? GymTheme.primary : Color.clear)
+                        .frame(height: 1.5)
+                }
+                .accessibilityLabel(
+                    gymText(
+                        "Repetitions for set \(position + 1)",
+                        "Повторення для підходу \(position + 1)",
+                        "Повторения для подхода \(position + 1)",
+                        languageCode: gymCurrentLanguageCode()
+                    )
+                )
                 Spacer(minLength: 0)
             }
             }
@@ -2543,14 +2602,10 @@ struct ActiveWorkoutView: View {
                     allowedWeights: workoutStore.exercise(id: exercise.exerciseID)?
                         .machineLoadProfile?.allowedWeightsKg ?? [],
                     disabled: fieldsDisabled,
-                    externalWeightFocus: focusedWeightSetID == set.id,
-                    onWeightFocusChange: { focused in
-                        if focused {
-                            if focusedWeightSetID != set.id { focusedWeightSetID = set.id }
-                        } else if focusedWeightSetID == set.id {
-                            focusedWeightSetID = nil
-                        }
-                    },
+                    externalWeightFocus: focusedSetField == .weight(set.id),
+                    onWeightFocusChange: { focused in setFieldFocusChanged(.weight(set.id), focused: focused) },
+                    externalRepsFocus: focusedSetField == .reps(set.id),
+                    onRepsFocusChange: { focused in setFieldFocusChanged(.reps(set.id), focused: focused) },
                     deleteAccessibilityLabel: canDeletePendingSet(set, exercise: exercise, draft: draft)
                         ? deleteSetAccessibilityLabel(position: position, exerciseName: exerciseName)
                         : nil,
@@ -3148,6 +3203,15 @@ struct ActiveWorkoutView: View {
         )
     }
 
+    /// Mirrors a set editor's own field focus into the screen's focus state (Done bar, commit).
+    private func setFieldFocusChanged(_ field: SetField, focused: Bool) {
+        if focused {
+            if focusedSetField != field { focusedSetField = field }
+        } else if focusedSetField == field {
+            focusedSetField = nil
+        }
+    }
+
     private func repsBinding(setID: UUID) -> Binding<Int> {
         Binding(
             get: { activeSet(id: setID)?.reps ?? 1 },
@@ -3205,11 +3269,11 @@ struct ActiveWorkoutView: View {
         // A Log tap is already waiting for this set's weight commit; the
         // deferred task records the committed set, so this tap is a duplicate.
         guard pendingRecordSetID != set.id else { return }
-        // A weight field commits its typed text only when it loses focus, and
+        // A weight or reps field commits its typed text only when it loses focus, and
         // tapping Log does not blur it. End editing first, then record the
         // set as it is after the commit, never the copy captured at render time.
-        if focusedWeightSetID != nil {
-            focusedWeightSetID = nil
+        if focusedSetField != nil {
+            focusedSetField = nil
             gymResignFirstResponder()
             let setID = set.id
             let exerciseID = exercise.id
@@ -4550,7 +4614,7 @@ struct ActiveWorkoutView: View {
     /// Drops view-only state that pointed at sets that no longer exist.
     private func forgetTransientState(forSetIDs ids: Set<UUID>) {
         expandedSetIDs.subtract(ids)
-        if let focused = focusedWeightSetID, ids.contains(focused) { focusedWeightSetID = nil }
+        if let focused = focusedSetField, ids.contains(focused.setID) { focusedSetField = nil }
         if let voiceID = voiceCommandSetID, ids.contains(voiceID) { cancelVoiceCommand() }
         if let confirmation = recordedSetConfirmation, ids.contains(confirmation.setID) {
             dismissRecordedSetConfirmation()
@@ -4562,6 +4626,24 @@ struct ActiveWorkoutView: View {
     /// workout). A locked commit intent (retry) and fully completed workouts
     /// finish immediately.
     private func requestFinish(_ draft: ActiveWorkoutDraft) {
+        // Like Log: commit a field still being edited, then act on the committed draft.
+        if focusedSetField != nil {
+            focusedSetField = nil
+            gymResignFirstResponder()
+            Task { @MainActor in
+                await Task.yield()
+                if let liveDraft = currentDraft { routeFinish(liveDraft) }
+            }
+            return
+        }
+        routeFinish(draft)
+    }
+
+    private func routeFinish(_ draft: ActiveWorkoutDraft) {
+        guard draft.completedSetCount > 0 || draft.commitIntent != nil else {
+            showingNothingLoggedAlert = true
+            return
+        }
         switch ActiveWorkoutFinishDecision.decide(
             planned: draft.plannedSetCount,
             completed: draft.completedSetCount,

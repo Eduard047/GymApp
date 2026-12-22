@@ -20610,7 +20610,7 @@ final class CoreParityTests: XCTestCase {
         let start = try XCTUnwrap(active.range(of: "    private func recordSet(\n"))
         let end = try XCTUnwrap(active.range(of: "    private func performRecordSet(", range: start.upperBound..<active.endIndex))
         let body = String(active[start.lowerBound..<end.lowerBound])
-        let blur = try XCTUnwrap(body.range(of: "focusedWeightSetID = nil"))
+        let blur = try XCTUnwrap(body.range(of: "focusedSetField = nil"))
         let reread = try XCTUnwrap(body.range(of: "liveDraft.exercises.first(where: { $0.id == exerciseID })"))
         let record = try XCTUnwrap(body.range(of: "performRecordSet(liveSet,"))
         XCTAssertLessThan(blur.lowerBound, reread.lowerBound)

@@ -121,6 +121,25 @@ enum ActiveWorkoutFinishCopy {
         gymText("Cancel", "Скасувати", "Отмена", languageCode: languageCode)
     }
 
+    // MARK: Nothing logged
+
+    static func nothingLoggedTitle(languageCode: String) -> String {
+        gymText("No sets logged yet", "Поки немає записаних підходів", "Пока нет записанных подходов", languageCode: languageCode)
+    }
+
+    static func nothingLoggedMessage(languageCode: String) -> String {
+        gymText(
+            "Log at least one set to finish the workout.",
+            "Запишіть хоча б один підхід, щоб завершити тренування.",
+            "Запишите хотя бы один подход, чтобы завершить тренировку.",
+            languageCode: languageCode
+        )
+    }
+
+    static func keepTrainingButton(languageCode: String) -> String {
+        gymText("Keep training", "Продовжити тренування", "Продолжить тренировку", languageCode: languageCode)
+    }
+
     // MARK: Finish exercise
 
     static func exerciseTitle(languageCode: String) -> String {
