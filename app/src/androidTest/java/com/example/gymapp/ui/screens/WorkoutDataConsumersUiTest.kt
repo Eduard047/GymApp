@@ -73,6 +73,7 @@ class WorkoutDataConsumersUiTest {
                     onPreviousExerciseMonth = {},
                     onCurrentExerciseMonth = {},
                     onNextExerciseMonth = {},
+                    onShowLatestExerciseMonth = {},
                     onPreviousOverviewMonth = {},
                     onCurrentOverviewMonth = {},
                     onNextOverviewMonth = {},
