@@ -50,20 +50,23 @@ enum StartWorkoutShortcut {
     /// Returns whether the item was a Start workout shortcut (and stashes the request).
     /// Idempotent: handling the same cold-launch item twice stashes one request.
     @MainActor @discardableResult
-    static func handle(_ item: UIApplicationShortcutItem) -> Bool {
+    static func handle(_ item: UIApplicationShortcutItem, center: NotificationCenter = .default) -> Bool {
         guard isStartWorkout(item) else { return false }
         if isDuplicate(pendingAge: pendingSince.map { Date().timeIntervalSince($0) }) {
             return true
         }
         pendingSince = Date()
-        NotificationCenter.default.post(name: requestedNotification, object: nil)
+        center.post(name: requestedNotification, object: nil)
         return true
     }
 
     /// Connection-time entry point shared by both delegates (nil when launched normally).
-    @MainActor static func handleConnection(shortcutItem: UIApplicationShortcutItem?) {
+    @MainActor static func handleConnection(
+        shortcutItem: UIApplicationShortcutItem?,
+        center: NotificationCenter = .default
+    ) {
         guard let shortcutItem else { return }
-        handle(shortcutItem)
+        handle(shortcutItem, center: center)
     }
 
     @MainActor static func consume() {

@@ -4,6 +4,8 @@ import XCTest
 
 final class StartWorkoutShortcutTests: XCTestCase {
     private typealias S = StartWorkoutShortcut
+    /// Private center: the host app's own shell must not see (and consume) the test's requests.
+    private let center = NotificationCenter()
 
     func testRoutingDecisionTable() {
         // No request pending.
@@ -34,9 +36,9 @@ final class StartWorkoutShortcutTests: XCTestCase {
     @MainActor
     func testHandleStashesAndConsumeClearsTheRequest() {
         S.consume()
-        XCTAssertFalse(S.handle(UIApplicationShortcutItem(type: "other", localizedTitle: "x")))
+        XCTAssertFalse(S.handle(UIApplicationShortcutItem(type: "other", localizedTitle: "x"), center: center))
         XCTAssertNil(S.pendingSince)
-        XCTAssertTrue(S.handle(UIApplicationShortcutItem(type: S.itemType, localizedTitle: "x")))
+        XCTAssertTrue(S.handle(UIApplicationShortcutItem(type: S.itemType, localizedTitle: "x"), center: center))
         XCTAssertNotNil(S.pendingSince)
         S.consume()
         XCTAssertNil(S.pendingSince)
@@ -46,12 +48,12 @@ final class StartWorkoutShortcutTests: XCTestCase {
     func testColdLaunchItemHandledTwiceStashesOneRequest() throws {
         S.consume()
         let item = UIApplicationShortcutItem(type: S.itemType, localizedTitle: "x")
-        S.handleConnection(shortcutItem: nil)
+        S.handleConnection(shortcutItem: nil, center: center)
         XCTAssertNil(S.pendingSince)
-        XCTAssertTrue(S.handle(item)) // application(_:configurationForConnecting:)
+        XCTAssertTrue(S.handle(item, center: center)) // application(_:configurationForConnecting:)
         let first = try XCTUnwrap(S.pendingSince)
-        XCTAssertTrue(S.handle(item)) // scene(_:willConnectTo:options:)
-        S.handleConnection(shortcutItem: item)
+        XCTAssertTrue(S.handle(item, center: center)) // scene(_:willConnectTo:options:)
+        S.handleConnection(shortcutItem: item, center: center)
         XCTAssertEqual(S.pendingSince, first)
         S.consume()
         XCTAssertNil(S.pendingSince)
