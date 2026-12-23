@@ -60,6 +60,10 @@ struct StartView: View {
                     .lineLimit(3)
                     .listRowBackground(Color.clear)
             }
+            Text(model.text(.savesToHealth))
+                .font(.footnote)
+                .foregroundStyle(WatchTheme.textSecondary)
+                .listRowBackground(Color.clear)
         }
         .navigationTitle(model.text(.appTitle))
     }

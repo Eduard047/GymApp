@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Read-only Apple Health import: connect, import now, disconnect. Self-contained and shown on the Watches screen.
+/// Read-only Apple Health import: connect, import now, disconnect. Self-contained and shown on the Apple Health screen.
 struct HealthDataCard: View {
     @ObservedObject var service: HealthKitImportService
     @AppStorage("app-language") private var languageCode = AppLanguage.firstRunDefault.rawValue
@@ -9,17 +9,31 @@ struct HealthDataCard: View {
     var body: some View {
         GymPanel {
             VStack(alignment: .leading, spacing: 12) {
-                // No subtitle: the source caption at the bottom already says what is imported.
-                GymSectionTitle(
-                    title: gymText("Health data", "Дані про здоров’я", "Данные о здоровье", languageCode: languageCode)
-                )
+                HStack(spacing: 8) {
+                    Image(systemName: "heart.text.square")
+                        .font(GymTheme.TypeScale.sectionTitle)
+                        .foregroundStyle(GymTheme.textPrimary)
+                        .accessibilityHidden(true)
+                    GymSectionTitle(title: "Apple Health")
+                }
+
+                // Names HealthKit and says what is read before the user connects (App Review 2.5.1).
+                Text(gymText(
+                    "Uses Apple Health (HealthKit): reads workouts, heart rate and active energy to add gym workouts from Apple Watch and other watches to your history. GymApp never writes to Apple Health from this device.",
+                    "Використовує Apple Health (HealthKit): читає тренування, пульс і активну енергію, щоб додавати в історію тренування в залі з Apple Watch та інших годинників. GymApp на цьому пристрої нічого не записує в Apple Health.",
+                    "Использует Apple Health (HealthKit): читает тренировки, пульс и активную энергию, чтобы добавлять в историю тренировки в зале с Apple Watch и других часов. GymApp на этом устройстве ничего не записывает в Apple Health.",
+                    languageCode: languageCode
+                ))
+                .font(.subheadline)
+                .foregroundStyle(GymTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
                 if !service.isAvailable {
                     GymInlineState(
                         gymText(
-                            "Apple Health isn’t available on this phone.",
-                            "Apple Health недоступний на цьому телефоні.",
-                            "Apple Health недоступен на этом телефоне.",
+                            "Apple Health isn’t available on this device.",
+                            "Apple Health недоступний на цьому пристрої.",
+                            "Apple Health недоступен на этом устройстве.",
                             languageCode: languageCode
                         ),
                         systemImage: "heart.slash"
@@ -29,17 +43,6 @@ struct HealthDataCard: View {
                 } else {
                     notConnectedContent
                 }
-
-                // Source caption: which watches reach GymApp through Apple Health.
-                Text(gymText(
-                    "Imports gym workouts and heart rate from Apple Watch and other watches that save to Apple Health.",
-                    "Імпортує тренування в залі та пульс з Apple Watch й інших годинників, які зберігають дані в Apple Health.",
-                    "Импортирует тренировки в зале и пульс с Apple Watch и других часов, которые сохраняют данные в Apple Health.",
-                    languageCode: languageCode
-                ))
-                .font(.caption)
-                .foregroundStyle(GymTheme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

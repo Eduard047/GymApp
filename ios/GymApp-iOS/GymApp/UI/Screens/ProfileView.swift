@@ -52,6 +52,7 @@ struct ProfileView: View {
     @State private var showsHealthAppSheet = false
 #if DEBUG
     @State private var qaShowsWatches = false
+    @State private var qaShowsHealth = false
 #endif
     @State private var backupExpanded = false
     @State private var trainingProfile: TrainingProfile
@@ -155,13 +156,17 @@ struct ProfileView: View {
                 .presentationBackground(GymTheme.surface)
         }
 #if DEBUG
-        // QA audit (`-qaOpen watches|healthapp`): opens the pushed Watches screen or the HealthApp sheet.
+        // QA audit (`-qaOpen watches|health|healthapp`): opens the Watches or Apple Health screen,
+        // or the HealthApp sheet.
+        .navigationDestination(isPresented: $qaShowsHealth) {
+            AppleHealthScreen(healthImport: appState.healthImport)
+                .gymTopBannerInset()
+        }
         .navigationDestination(isPresented: $qaShowsWatches) {
             WatchesScreen(
                 garminCloud: garminCloud,
                 garminPhoneSync: garminPhoneSync,
-                appleWatch: appState.watchSync,
-                healthImport: appState.healthImport
+                appleWatch: appState.watchSync
             )
             .gymTopBannerInset()
         }
@@ -175,6 +180,7 @@ struct ProfileView: View {
                 try? await Task.sleep(for: .milliseconds(500))
                 if Task.isCancelled { return }
                 if open == "watches", !qaShowsWatches { qaShowsWatches = true }
+                if open == "health", !qaShowsHealth { qaShowsHealth = true }
                 if open == "healthapp", !showsHealthAppSheet { showsHealthAppSheet = true }
             }
             QAAuditSeed.didOpen = true
@@ -264,9 +270,9 @@ struct ProfileView: View {
                                 languageCode: languageCode
                             )
                             : gymText(
-                                "Stored on this iPhone",
-                                "Збережено на цьому iPhone",
-                                "Сохранено на этом iPhone",
+                                "Stored on this device",
+                                "Збережено на цьому пристрої",
+                                "Сохранено на этом устройстве",
                                 languageCode: languageCode
                             )
                     )
@@ -312,6 +318,8 @@ struct ProfileView: View {
             }
             ProfileGroup(title: gymText("Devices", "Пристрої", "Устройства", languageCode: languageCode)) {
                 watchesRow
+                settingsRowDivider
+                appleHealthRow
             }
 #if DEBUG
             .id("qa-devices")
@@ -646,25 +654,35 @@ struct ProfileView: View {
         .buttonStyle(.plain)
     }
 
-    /// One row for every watch connection (Garmin, health data): the connected
+    /// One row for every watch connection (Garmin, Apple Watch): the connected
     /// sources as a one-line status. The cards live on the pushed Watches screen.
-    /// Always shown, also for local/offline profiles: Garmin and Health both work offline.
+    /// Always shown, also for local/offline profiles: Garmin works offline.
     private var watchesRow: some View {
         NavigationLink {
             WatchesScreen(
                 garminCloud: garminCloud,
                 garminPhoneSync: garminPhoneSync,
-                appleWatch: appState.watchSync,
-                healthImport: appState.healthImport
+                appleWatch: appState.watchSync
             )
                 .gymTopBannerInset()
         } label: {
             WatchesRowLabel(
                 garminPaired: garminPaired,
                 appleWatch: appState.watchSync,
-                healthImport: appState.healthImport,
                 languageCode: languageCode
             )
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Apple Health (HealthKit) has its own row so the integration is visible on Profile
+    /// itself (App Review 2.5.1). Always shown: the card explains an unavailable device.
+    private var appleHealthRow: some View {
+        NavigationLink {
+            AppleHealthScreen(healthImport: appState.healthImport)
+                .gymTopBannerInset()
+        } label: {
+            AppleHealthRowLabel(healthImport: appState.healthImport, languageCode: languageCode)
         }
         .buttonStyle(.plain)
     }
@@ -1108,12 +1126,11 @@ enum BackupFileReader {
     }
 }
 
-/// The Profile "Watches" row label. Observes the Apple Watch and health services
-/// itself so the status line follows pairing and import changes live.
+/// The Profile "Watches" row label. Observes the Apple Watch service itself so the
+/// status line follows pairing changes live.
 private struct WatchesRowLabel: View {
     let garminPaired: Bool
     @ObservedObject var appleWatch: WatchConnectivityService
-    @ObservedObject var healthImport: HealthKitImportService
     let languageCode: String
 
     var body: some View {
@@ -1122,10 +1139,40 @@ private struct WatchesRowLabel: View {
             subtitle: WatchesStatus.summary(
                 garminPaired: garminPaired,
                 appleWatchLinked: appleWatchLinked(appleWatch),
-                healthConnected: healthImport.isConnected,
                 languageCode: languageCode
             )
         )
+    }
+}
+
+/// The Profile "Apple Health" row label; observes the import so the status follows it live.
+private struct AppleHealthRowLabel: View {
+    @ObservedObject var healthImport: HealthKitImportService
+    let languageCode: String
+
+    var body: some View {
+        ProfileRowLabel(
+            title: "Apple Health",
+            subtitle: WatchesStatus.health(connected: healthImport.isConnected, languageCode: languageCode)
+        )
+    }
+}
+
+/// The Apple Health card on its own screen, opened from the Profile row.
+private struct AppleHealthScreen: View {
+    let healthImport: HealthKitImportService
+
+    var body: some View {
+        GymBackground {
+            ScrollView {
+                HealthDataCard(service: healthImport)
+                    .padding(.horizontal, GymTheme.screenHorizontalInset)
+                    .padding(.top, GymTheme.screenVerticalInset)
+                    .padding(.bottom, GymTheme.screenBottomInset)
+            }
+        }
+        .navigationTitle("Apple Health")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -1135,13 +1182,12 @@ private func appleWatchLinked(_ appleWatch: WatchConnectivityService) -> Bool {
     appleWatch.isPaired && appleWatch.isWatchAppInstalled
 }
 
-/// Every watch connection on one screen. Order (parity with Android's
-/// Garmin · Wear OS · Health data): Garmin, Apple Watch, Health data.
+/// Every watch connection on one screen. Order (parity with Android's Garmin · Wear OS):
+/// Garmin, Apple Watch. Apple Health has its own Profile row and screen.
 private struct WatchesScreen: View {
     @ObservedObject var garminCloud: GarminCloudService
     @ObservedObject var garminPhoneSync: GarminPhoneSyncService
     @ObservedObject var appleWatch: WatchConnectivityService
-    @ObservedObject var healthImport: HealthKitImportService
     @AppStorage("app-language") private var languageCode = AppLanguage.firstRunDefault.rawValue
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let garminStoreURL = URL(
@@ -1160,13 +1206,12 @@ private struct WatchesScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GymTheme.contentSpacing) {
                     garminCard
+                        .id("qa-garmin")
                     // Hidden when no Apple Watch is paired (like Wear OS on Android
                     // without the Wearable API).
                     if appleWatch.isPaired {
                         appleWatchCard
                     }
-                    HealthDataCard(service: healthImport)
-                        .id("qa-health")
                 }
                 .padding(.horizontal, GymTheme.screenHorizontalInset)
                 .padding(.top, GymTheme.screenVerticalInset)
@@ -1174,14 +1219,13 @@ private struct WatchesScreen: View {
             }
         }
 #if DEBUG
-        // QA audit (`-qaScroll health|bottom|garmin`): scroll positions for screenshots.
+        // QA audit (`-qaScroll bottom|garmin`): scroll positions for screenshots.
         .task {
             guard let target = QAAuditSeed.scroll else { return }
             try? await Task.sleep(for: .milliseconds(1_500))
             switch target {
-            case "health": qaProxy.scrollTo("qa-health", anchor: .top)
-            case "bottom": qaProxy.scrollTo("qa-health", anchor: .bottom)
-            case "garmin": qaProxy.scrollTo("qa-health", anchor: UnitPoint(x: 0.5, y: 2.2))
+            case "bottom": qaProxy.scrollTo("qa-garmin", anchor: .bottom)
+            case "garmin": qaProxy.scrollTo("qa-garmin", anchor: .top)
             default: break
             }
         }

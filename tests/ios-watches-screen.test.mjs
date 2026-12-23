@@ -22,13 +22,14 @@ test("iOS Watches screen replaces the Garmin-only screen", async () => {
   );
 });
 
-test("iOS Watches screen order is Garmin card, Apple Watch card, then Health data", async () => {
+test("iOS Watches screen order is Garmin card, then Apple Watch card", async () => {
   const screen = screenBody(await readFile(profilePath, "utf8"));
   const body = screen.slice(screen.indexOf("var body: some View"), screen.indexOf("private var garminCard"));
   const garmin = body.indexOf("garminCard");
   const apple = body.indexOf("appleWatchCard");
-  const health = body.indexOf("HealthDataCard(service: healthImport)");
-  assert.ok(garmin >= 0 && apple > garmin && health > apple, "Garmin -> Apple Watch -> Health data");
+  assert.ok(garmin >= 0 && apple > garmin, "Garmin -> Apple Watch");
+  // Apple Health has its own Profile row and screen, so it is not repeated here.
+  assert.equal(body.includes("HealthDataCard("), false);
   assert.equal(screen.includes("WATCHES-APPLE-WATCH-SLOT"), false, "the placeholder is gone");
   // Hidden without a paired Apple Watch, like Wear OS on Android without the Wearable API.
   assert.match(body, /if appleWatch\.isPaired \{\s*appleWatchCard\s*\}/);
@@ -82,15 +83,9 @@ test("iOS Watches cards carry the capability lines and keep their flows", async 
     profile,
     /"Plan on the watch, sets and heart rate",\s*"План на годиннику, підходи й пульс",\s*"План на часах, подходы и пульс"/
   );
-  // No card subtitle: it repeated the source caption below.
-  assert.doesNotMatch(health, /"Imports workouts and heart rate"/);
-  // The source caption names Apple Watch and Apple Health, not the Android brand list.
-  assert.match(
-    health,
-    /"Imports gym workouts and heart rate from Apple Watch and other watches that save to Apple Health\."/
-  );
+  // One explanation line, not a second caption under the buttons.
+  assert.doesNotMatch(health, /"Imports workouts and heart rate"|"Imports gym workouts and heart rate/);
   assert.doesNotMatch(health, /Samsung|Fitbit/);
-  assert.match(health, /"Health data", "Дані про здоров’я", "Данные о здоровье"/);
   // The Settings path is the real iOS one.
   assert.match(health, /Settings › Apps › Health › Data Access & Devices\./);
   assert.match(health, /Параметри › Програми › Здоров’я › Доступ до даних і пристрої\./);
@@ -115,22 +110,49 @@ test("iOS Profile has one Watches row for every profile, with a status line", as
   assert.doesNotMatch(devices, /isCloudAccount/);
   assert.match(
     profile,
-    /WatchesStatus\.summary\(\s*garminPaired: garminPaired,\s*appleWatchLinked: appleWatchLinked\(appleWatch\),\s*healthConnected: healthImport\.isConnected/
+    /WatchesStatus\.summary\(\s*garminPaired: garminPaired,\s*appleWatchLinked: appleWatchLinked\(appleWatch\),\s*languageCode: languageCode/
   );
-  assert.match(profile, /WatchesRowLabel\(\s*garminPaired: garminPaired,\s*appleWatch: appState\.watchSync,\s*healthImport: appState\.healthImport/);
+  assert.match(profile, /WatchesRowLabel\(\s*garminPaired: garminPaired,\s*appleWatch: appState\.watchSync,\s*languageCode: languageCode/);
+});
+
+test("iOS Profile shows Apple Health by name, directly under Watches", async () => {
+  const profile = await readFile(profilePath, "utf8");
+  const devices = profile.match(/ProfileGroup\(title: gymText\("Devices"[\s\S]*?\n            \}/)?.[0];
+  assert.match(devices, /watchesRow\s*settingsRowDivider\s*appleHealthRow/);
+  assert.match(profile, /title: "Apple Health",\s*subtitle: WatchesStatus\.health\(connected: healthImport\.isConnected/);
+  const screen = profile.slice(
+    profile.indexOf("private struct AppleHealthScreen"),
+    profile.indexOf("private struct WatchesScreen")
+  );
+  assert.match(screen, /HealthDataCard\(service: healthImport\)/);
+  assert.match(screen, /\.navigationTitle\("Apple Health"\)/);
+});
+
+test("iOS health card names Apple Health and HealthKit before connecting", async () => {
+  const health = await readFile(`${ios}/Components/HealthDataCard.swift`, "utf8");
+  const body = health.slice(health.indexOf("var body: some View"), health.indexOf("if !service.isAvailable"));
+  assert.match(body, /Image\(systemName: "heart\.text\.square"\)/);
+  assert.match(body, /GymSectionTitle\(title: "Apple Health"\)/);
+  for (const line of [
+    /"Uses Apple Health \(HealthKit\): reads workouts, heart rate and active energy [^"]*never writes to Apple Health from this device\."/,
+    /"Використовує Apple Health \(HealthKit\): читає тренування, пульс і активну енергію[^"]*нічого не записує в Apple Health\."/,
+    /"Использует Apple Health \(HealthKit\): читает тренировки, пульс и активную энергию[^"]*ничего не записывает в Apple Health\."/
+  ]) {
+    assert.match(body, line);
+  }
+  assert.doesNotMatch(health, /this phone|цьому телефоні|этом телефоне/);
 });
 
 test("WatchesStatus copy is complete in EN/UK/RU", async () => {
   const status = await readFile(`${ios}/Screens/WatchesStatus.swift`, "utf8");
-  assert.match(status, /"Health data", "Дані про здоров’я", "Данные о здоровье"/);
-  // Android order: Garmin · Wear OS (Apple Watch here) · Health data.
+  // Android order: Garmin · Wear OS (Apple Watch here); health has its own row.
   const garmin = status.indexOf('sources.append("Garmin")');
   const apple = status.indexOf('sources.append("Apple Watch")');
-  const health = status.indexOf('sources.append(gymText("Health data"');
-  assert.ok(garmin >= 0 && apple > garmin && health > apple, "Garmin -> Apple Watch -> Health data");
+  assert.ok(garmin >= 0 && apple > garmin, "Garmin -> Apple Watch");
+  assert.doesNotMatch(status, /Health data/);
+  assert.match(status, /"Connected", "Підключено", "Подключено"/);
   assert.match(status, /"Not connected", "Не підключено", "Не подключено"/);
   assert.match(status, /static let separator = " · "/);
-  assert.match(status, /sources\.append\("Garmin"\)/);
 });
 
 test("iOS Garmin card is titled Garmin and navigation hints point to Profile → Watches", async () => {

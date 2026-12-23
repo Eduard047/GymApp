@@ -283,13 +283,13 @@ extension AppState {
 ///   -qaWatches g             Apple Watch paired, GymApp not installed on it
 ///   -qaWatches h             Garmin watch linked to another account (Relink row)
 ///   -qaRelinkDialog 1        with `h`: presents the relink confirmation dialog
-///   -qaOpen watches|healthapp opens the Watches screen or the HealthApp sheet from Profile
+///   -qaOpen watches|health|healthapp opens the Watches or Apple Health screen or the HealthApp sheet from Profile
 ///   -qaHealthImport 1        adds one Apple Health workout through the importer's own store call
 enum QAAuditSeed {
     static var watchesPreset: String? { UIAuditLaunch.value(for: "-qaWatches") }
     static var open: String? { UIAuditLaunch.value(for: "-qaOpen") }
     static var wantsHealthImport: Bool { UIAuditLaunch.value(for: "-qaHealthImport") != nil }
-    /// -qaScroll devices|health|bottom|garmin: scrolls Profile / Watches / the plan editor for a screenshot.
+    /// -qaScroll devices|bottom|garmin: scrolls Profile / Watches / the plan editor for a screenshot.
     static var scroll: String? { UIAuditLaunch.value(for: "-qaScroll") }
     static var wantsRelinkDialog: Bool { UIAuditLaunch.value(for: "-qaRelinkDialog") != nil }
     /// Set once `-qaOpen` has pushed/presented its target, so it fires once per launch.

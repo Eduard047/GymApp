@@ -1,19 +1,18 @@
 import Foundation
 
-/// The one-line status under the Profile "Watches" row: every connected source,
-/// joined by " · ". Order matches Android (Garmin · Wear OS · Health data):
-/// Garmin · Apple Watch · Health data. Pure so it can be unit-tested without any service.
+/// The one-line statuses of the Profile "Devices" rows. "Watches" lists every connected
+/// watch joined by " · " in the Android order (Garmin · Wear OS): Garmin · Apple Watch.
+/// "Apple Health" has its own row, so health is never listed under Watches.
+/// Pure so it can be unit-tested without any service.
 enum WatchesStatus {
     static let separator = " · "
 
     /// - Parameters:
     ///   - garminPaired: a Garmin watch is paired for the active account.
     ///   - appleWatchLinked: an Apple Watch is paired and has GymApp installed.
-    ///   - healthConnected: Apple Health import is enabled for the active account.
     static func summary(
         garminPaired: Bool,
         appleWatchLinked: Bool = false,
-        healthConnected: Bool,
         languageCode: String
     ) -> String {
         var sources: [String] = []
@@ -23,12 +22,20 @@ enum WatchesStatus {
         if appleWatchLinked {
             sources.append("Apple Watch")
         }
-        if healthConnected {
-            sources.append(gymText("Health data", "Дані про здоров’я", "Данные о здоровье", languageCode: languageCode))
-        }
         if sources.isEmpty {
-            return gymText("Not connected", "Не підключено", "Не подключено", languageCode: languageCode)
+            return notConnected(languageCode)
         }
         return sources.joined(separator: separator)
+    }
+
+    /// The "Apple Health" row: whether the import is enabled for the active account.
+    static func health(connected: Bool, languageCode: String) -> String {
+        connected
+            ? gymText("Connected", "Підключено", "Подключено", languageCode: languageCode)
+            : notConnected(languageCode)
+    }
+
+    private static func notConnected(_ languageCode: String) -> String {
+        gymText("Not connected", "Не підключено", "Не подключено", languageCode: languageCode)
     }
 }

@@ -55,6 +55,7 @@ enum WatchTextKey: String, CaseIterable, Sendable {
     case sendLater
     case done
     case hrOff
+    case savesToHealth
     case a11yHeartRate
     case a11yHeartRateWaiting
     case a11yHeartRateOff
@@ -223,6 +224,7 @@ enum WatchText {
         .sendLater: ("Will send when your iPhone is nearby", "Надішлемо, коли iPhone буде поруч", "Отправим, когда iPhone будет рядом"),
         .done: ("Done", "Готово", "Готово"),
         .hrOff: ("Heart rate is off", "Пульс вимкнено", "Пульс выключен"),
+        .savesToHealth: ("Workouts are saved to Apple Health", "Тренування зберігаються в Apple Health", "Тренировки сохраняются в Apple Health"),
         .a11yHeartRate: ("Heart rate %d beats per minute, zone %d", "Пульс %d ударів за хвилину, зона %d", "Пульс %d ударов в минуту, зона %d"),
         .a11yHeartRateWaiting: ("Measuring heart rate", "Вимірювання пульсу", "Измерение пульса"),
         .a11yHeartRateOff: ("Heart rate is off", "Пульс вимкнено", "Пульс выключен"),

@@ -102,3 +102,13 @@ test("privacy documents say the Apple Watch app saves its workouts to Apple Heal
     assert.ok(play.includes(phrase), phrase);
   }
 });
+
+test("the Apple Watch start screen says workouts are saved to Apple Health", async () => {
+  const start = await readFile(`${ios}/GymAppWatch/Views/StartView.swift`, "utf8");
+  assert.match(start, /Text\(model\.text\(\.savesToHealth\)\)/);
+  const text = await readFile(`${ios}/GymAppWatchShared/WatchText.swift`, "utf8");
+  assert.match(
+    text,
+    /\.savesToHealth: \("Workouts are saved to Apple Health", "Тренування зберігаються в Apple Health", "Тренировки сохраняются в Apple Health"\)/
+  );
+});
