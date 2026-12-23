@@ -13935,7 +13935,7 @@ final class CoreParityTests: XCTestCase {
         XCTAssertTrue(source.contains("launch: onStartPlan"))
         let guidanceSource = try iosSource("GymApp/Domain/TrainingGuidance.swift")
         for exactEffort in [
-            "Легка", "Звичайне", "Важке",
+            "Легке", "Звичайне", "Важке",
             "Лёгкая", "Обычная", "Тяжёлая"
         ] {
             XCTAssertTrue(guidanceSource.contains(exactEffort))

@@ -421,7 +421,7 @@ public extension SmartWorkoutEffort {
         case .recovery:
             gymText(
                 "Light",
-                "Легка",
+                "Легке",
                 "Лёгкая",
                 languageCode: gymCurrentLanguageCode()
             )

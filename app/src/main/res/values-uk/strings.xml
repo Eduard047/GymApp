@@ -1007,7 +1007,7 @@
     <string name="smart_coach_rir_guidance">Ціль: залишати %1$d–%2$d повтори в запасі (RIR).</string>
     <string name="smart_coach_effort_title">Наскільки важко тренуватися сьогодні?</string>
     <string name="smart_effort_auto">Авто</string>
-    <string name="smart_effort_recovery">Легка</string>
+    <string name="smart_effort_recovery">Легке</string>
     <string name="smart_effort_standard">Звичайне</string>
     <string name="smart_effort_hard">Важке</string>
     <string name="smart_effort_auto_description">Обирає звичайне або легке навантаження за нещодавньою роботою м’язів. Авто ніколи не вмикає важкий режим.</string>
