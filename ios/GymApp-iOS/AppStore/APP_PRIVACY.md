@@ -1,6 +1,6 @@
 # GymApp — App Privacy answers
 
-Use this as the source of truth for App Store Connect **App Privacy**. It reflects source changes through 2026-11-16 and must be re-audited against the final signed archive, deployed backend, and configured notification providers before submission.
+Use this as the source of truth for App Store Connect **App Privacy**. It reflects source changes through 2026-12-23 and must be re-audited against the final signed archive, deployed backend, and configured notification providers before submission.
 
 Apple references: [App privacy details](https://developer.apple.com/app-store/app-privacy-details/), [Manage app privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/), [privacy manifests](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files), and [User Privacy and Data Use](https://developer.apple.com/app-store/user-privacy-and-data-use/).
 
@@ -15,7 +15,7 @@ Apple references: [App privacy details](https://developer.apple.com/app-store/ap
 - **Analytics purposes?** Yes, for one data type only: Advertising Data (Apple Ads install attribution), used to measure which campaigns lead to sign-ups and first workouts.
 - **Third-party advertising?** No.
 
-In Apple's terminology, data is “collected” when it is transmitted off the device and retained beyond what is necessary to service the immediate request. Local-only Training Profile preferences and notification scheduling are therefore not listed as collected data.
+In Apple's terminology, data is “collected” when it is transmitted off the device and retained beyond what is necessary to service the immediate request. Local-only Training Profile preferences, notification scheduling (including workout reminders), and the home-screen widget's on-device record are therefore not listed as collected data.
 
 ## Data types to declare
 
