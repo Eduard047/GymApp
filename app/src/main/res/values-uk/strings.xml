@@ -498,6 +498,15 @@
         <item quantity="many">%1$d\u00A0тренувань на тиждень</item>
         <item quantity="other">%1$d\u00A0тренування на тиждень</item>
     </plurals>
+    <string name="workout_reminders_title">Нагадування про тренування</string>
+    <string name="workout_reminders_toggle">Нагадувати про тренування</string>
+    <string name="workout_reminders_days">Дні</string>
+    <string name="workout_reminders_time">Час</string>
+    <string name="workout_reminders_footer">У день, коли тренування вже було, нагадування не буде.</string>
+    <string name="workout_reminders_notifications_off">Сповіщення для GymApp вимкнено.</string>
+    <string name="workout_reminders_open_settings">Відкрити налаштування</string>
+    <string name="workout_reminder_notification_title">Сьогодні тренування</string>
+    <string name="workout_reminder_notification_body">Відкрийте застосунок, коли будете готові почати.</string>
     <string name="activation_effort_light">Легка</string>
     <string name="activation_effort_normal">Звичайна</string>
     <string name="activation_effort_hard">Важка</string>

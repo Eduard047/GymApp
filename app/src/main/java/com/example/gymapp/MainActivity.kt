@@ -18,6 +18,7 @@ import com.example.gymapp.data.repository.IncomingSharedWorkoutUrl
 import com.example.gymapp.data.repository.SharedWorkoutLink
 import com.example.gymapp.data.repository.SharedWorkoutOfferResult
 import com.example.gymapp.navigation.GymAppRoot
+import com.example.gymapp.service.ACTION_OPEN_WORKOUT_REMINDER
 import com.example.gymapp.service.isOpenActiveWorkoutAction
 import com.example.gymapp.service.isStartWorkoutShortcutAction
 import com.example.gymapp.service.shouldRequestStartWorkoutShortcut
@@ -89,11 +90,13 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         currentDayReceiver = CurrentDaySignal.register(this)
+        (application as GymApplication).workoutReminders.onActivityStarted()
     }
 
     override fun onStop() {
         currentDayReceiver?.let { CurrentDaySignal.unregister(this, it) }
         currentDayReceiver = null
+        (application as GymApplication).workoutReminders.onActivityStopped()
         super.onStop()
     }
 
@@ -110,6 +113,13 @@ class MainActivity : AppCompatActivity() {
             // intent and must not re-open the screen the user already left.
             if (shouldRequestOpenActiveWorkout(intent?.action, restoredInstance)) {
                 (application as GymApplication).activeWorkoutOpenInbox.request()
+            }
+            return
+        }
+        if (intent?.action == ACTION_OPEN_WORKOUT_REMINDER) {
+            // Same replay guard as above: recreation must not jump back to Today.
+            if (!restoredInstance) {
+                (application as GymApplication).activeWorkoutOpenInbox.requestToday()
             }
             return
         }

@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import OSLog
 import SwiftUI
+import UserNotifications
 
 func leaderboardHiddenProfilesDefaultsKey(for accountStorageKey: String) -> String {
     "leaderboard-hidden-profile-ids.\(accountStorageKey)"
@@ -97,6 +98,10 @@ final class AppState: ObservableObject {
 
     let auth: AuthService
     let restTimers: RestTimerManager
+    /// Pending local workout reminders of the active account only.
+    let workoutReminders: WorkoutReminderScheduler
+    private var workoutReminderSubscription: AnyCancellable?
+    private var workoutReminderClockSubscription: AnyCancellable?
     let cloudSync: CloudSyncService
     let garminCloud: GarminCloudService
     let garminPhoneSync: GarminPhoneSyncService
@@ -238,6 +243,7 @@ final class AppState: ObservableObject {
         remoteStateLoader: (@MainActor (String) async throws -> Data?)? = nil,
         garminBindingStore: GarminDeviceBindingStore = GarminDeviceBindingStore(),
         restTimers: RestTimerManager? = nil,
+        workoutReminders: WorkoutReminderScheduler? = nil,
         appleAdsAttribution: AppleAdsAttributionService? = nil
     ) throws {
         self.auth = auth
@@ -258,6 +264,7 @@ final class AppState: ObservableObject {
         )
 
         self.restTimers = restTimers ?? RestTimerManager()
+        self.workoutReminders = workoutReminders ?? WorkoutReminderScheduler()
         let initialRestTimerOwnerFingerprint = auth.session.map {
             RestTimerManager.ownerFingerprint(for: $0.storageKey)
         }
@@ -315,6 +322,10 @@ final class AppState: ObservableObject {
         // activity still on the Lock Screen.
         bindLiveActivityController(accountBound: false)
         observeLiveActivityLanguage()
+        observeWorkoutReminderClock()
+        WorkoutReminderRouting.hasActiveWorkout = { [weak self] in
+            self?.activeWorkoutStore.draft != nil
+        }
 
         if openedStore.quarantinedFileURL != nil {
             // Raised while the intro is still on screen, so it stays up longer.
@@ -708,12 +719,15 @@ final class AppState: ObservableObject {
     /// Rest notifications go with the timers (`bindToAccount` removes every pending and
     /// delivered local notification); the Live Activity is ended here so a tap on the
     /// old account's card cannot open the next account's workout. The draft subscription
-    /// is dropped so the old store cannot restart it; `publish` re-binds both.
+    /// is dropped so the old store cannot restart it; `publish` re-binds both. Workout
+    /// reminders of the old owner are cancelled here; `publish` schedules the next owner's.
     private func clearRestTimersForAccountTransition(to ownerFingerprint: String?) {
         restTimers.bindToAccount(ownerFingerprint: ownerFingerprint)
         restTimerOwnerFingerprint = ownerFingerprint
         liveActivityDraftSubscription = nil
         liveActivityController.endAllForAccountTransition()
+        workoutReminderSubscription = nil
+        workoutReminders.cancelAll()
     }
 
     private func prepareAccount(
@@ -2797,6 +2811,7 @@ final class AppState: ObservableObject {
         ExerciseCueStore(defaults: defaults).clear(accountStorageKey: storageKey)
         ExerciseRestTimeStore(defaults: defaults).clear(accountStorageKey: storageKey)
         ExerciseRestTimesCache.shared.invalidate()
+        WorkoutReminderStore(defaults: defaults).clear(accountStorageKey: storageKey)
         defaults.removeObject(forKey: Self.hiddenLeaderboardProfilesKey)
         defaults.removeObject(
             forKey: leaderboardHiddenProfilesDefaultsKey(for: storageKey)
@@ -2910,6 +2925,7 @@ final class AppState: ObservableObject {
     /// finishing a deferred start). Cheap no-op when nothing changed.
     func handleAppDidBecomeActive() {
         liveActivityController.adoptRunningActivities(draft: activeWorkoutStore.draft)
+        refreshWorkoutReminders()
         resumeCloudSyncIfNeeded()
         let healthImport = healthImport
         Task { await healthImport.autoImportIfDue() }
@@ -3074,7 +3090,114 @@ final class AppState: ObservableObject {
                     draft: self.activeWorkoutStore.draft,
                     languageCode: code
                 )
+                self.refreshWorkoutReminders()
             }
+    }
+
+    // MARK: Workout reminders
+
+    /// Replaces the pending reminders with the active owner's. While an account is still being
+    /// opened nothing is touched: `publish` runs this again once the owner is known.
+    @discardableResult
+    func refreshWorkoutReminders(now: Date = Date()) -> Task<Void, Never>? {
+        guard auth.session != nil else { return workoutReminders.cancelAll() }
+        guard let owner = activeAccountStorageKey,
+              auth.session?.storageKey == owner,
+              workoutStore.accountStorageKey == owner,
+              activeWorkoutStore.accountStorageKey == owner else { return nil }
+        let isTraining = activeWorkoutStore.draft != nil
+        var requests: [UNNotificationRequest] = []
+        if let settings = workoutReminderSettings(accountStorageKey: owner), settings.enabled {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .current
+            let trainedToday = isTraining || workoutStore.workouts.contains {
+                calendar.isDate($0.date, inSameDayAs: now)
+            }
+            requests = WorkoutReminderScheduler.requests(
+                dates: WorkoutReminderSchedule.dates(
+                    weekdays: settings.weekdays,
+                    hour: settings.hour,
+                    minute: settings.minute,
+                    now: now,
+                    trainedToday: trainedToday,
+                    calendar: calendar
+                ),
+                calendar: calendar,
+                languageCode: gymCurrentLanguageCode(defaults: defaults)
+            )
+        }
+        // A reminder already on screen goes away once a workout is running.
+        return workoutReminders.replace(with: requests, removeDelivered: isTraining)
+    }
+
+    func workoutReminderSettings(accountStorageKey: String) -> WorkoutReminderSettings? {
+        WorkoutReminderStore(defaults: defaults).load(accountStorageKey: accountStorageKey)
+    }
+
+    /// The settings a confirmed "on" saves; weekday defaults come from this account's program.
+    func enabledWorkoutReminderSettings(
+        accountStorageKey: String,
+        workoutsPerWeek: Int
+    ) -> WorkoutReminderSettings {
+        let existing = workoutReminderSettings(accountStorageKey: accountStorageKey)
+        let program = existing == nil && workoutStore.accountStorageKey == accountStorageKey
+            ? TrainingProgramStore(owner: accountStorageKey, workoutStorageURL: workoutStore.storageURL).program
+            : nil
+        return .enabling(existing, program: program, workoutsPerWeek: workoutsPerWeek)
+    }
+
+    /// Saves for the account that is still active, then reschedules.
+    @discardableResult
+    func saveWorkoutReminderSettings(
+        _ settings: WorkoutReminderSettings,
+        accountStorageKey: String
+    ) -> Bool {
+        guard activeAccountStorageKey == accountStorageKey,
+              WorkoutReminderStore(defaults: defaults).save(settings, accountStorageKey: accountStorageKey) else {
+            return false
+        }
+        refreshWorkoutReminders()
+        return true
+    }
+
+    func requestWorkoutReminderPermission() async -> Bool {
+        await workoutReminders.requestAuthorization()
+    }
+
+    func workoutReminderAuthorizationStatus() async -> UNAuthorizationStatus {
+        await workoutReminders.authorizationStatus()
+    }
+
+    /// Workouts saved, deleted or imported, and a workout started, discarded or finished.
+    private func observeWorkoutReminderInputs() {
+        workoutReminderSubscription = Publishers.CombineLatest(
+            workoutStore.$workouts.map { $0.map(\.date) }.removeDuplicates(),
+            activeWorkoutStore.$draft.map { $0 != nil }.removeDuplicates()
+        )
+        // `@Published` emits before the value is stored, so read the state on the next turn.
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                _ = self?.refreshWorkoutReminders()
+            }
+        }
+    }
+
+    /// Midnight, a time zone change and a clock change move "today" and the fire dates.
+    private func observeWorkoutReminderClock() {
+        let center = NotificationCenter.default
+        workoutReminderClockSubscription = Publishers.MergeMany(
+            center.publisher(for: UIApplication.significantTimeChangeNotification),
+            center.publisher(for: NSNotification.Name.NSSystemTimeZoneDidChange),
+            center.publisher(for: NSNotification.Name.NSSystemClockDidChange),
+            center.publisher(for: NSNotification.Name.NSCalendarDayChanged)
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                _ = self?.refreshWorkoutReminders()
+            }
+        }
     }
 
     private func observeStore() {
@@ -3762,6 +3885,7 @@ final class AppState: ObservableObject {
         observeStore()
         bindLiveActivityController()
         activeAccountStorageKey = activeStorageKey
+        observeWorkoutReminderInputs()
     }
 
     private static func finishPendingDeletionCleanupIfNeeded(
@@ -3794,6 +3918,7 @@ final class AppState: ObservableObject {
         ExerciseCueStore(defaults: defaults).clear(accountStorageKey: storageKey)
         ExerciseRestTimeStore(defaults: defaults).clear(accountStorageKey: storageKey)
         ExerciseRestTimesCache.shared.invalidate()
+        WorkoutReminderStore(defaults: defaults).clear(accountStorageKey: storageKey)
         defaults.removeObject(forKey: hiddenLeaderboardProfilesKey)
         defaults.removeObject(
             forKey: leaderboardHiddenProfilesDefaultsKey(for: storageKey)

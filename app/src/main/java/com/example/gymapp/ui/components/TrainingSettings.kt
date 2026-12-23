@@ -182,6 +182,7 @@ fun TrainingSettingsSheet(
                     }
                 }
             }
+            WorkoutReminderSettingsGroup(workoutsPerWeek = profile.workoutsPerWeek)
         }
     }
 }
@@ -237,7 +238,7 @@ private fun <T> TrainingSettingsOptions(
 }
 
 @Composable
-private fun TrainingSettingsSectionTitle(title: String) {
+internal fun TrainingSettingsSectionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,

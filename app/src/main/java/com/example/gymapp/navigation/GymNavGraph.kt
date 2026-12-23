@@ -1573,6 +1573,25 @@ internal fun GymAppRoot(
             }
         }
     }
+    val pendingOpenToday by activeWorkoutOpenInbox.todayPending.collectAsStateWithLifecycle()
+    LaunchedEffect(
+        pendingOpenToday,
+        authState.session != null,
+        authState.needsPasswordUpdate,
+        navController
+    ) {
+        val requestId = pendingOpenToday ?: return@LaunchedEffect
+        // No NavHost is shown yet: keep the workout reminder tap until it is.
+        if (authState.session == null || authState.needsPasswordUpdate) return@LaunchedEffect
+        // On a cold start the graph is not set yet; the app opens on Today anyway.
+        runCatching {
+            navController.navigate(AppDestination.Workouts.route) {
+                popUpTo(navController.graph.startDestinationId) { saveState = false }
+                launchSingleTop = true
+            }
+        }
+        activeWorkoutOpenInbox.consumeToday(requestId)
+    }
     val pendingStartShortcut by activeWorkoutOpenInbox.startShortcutPending
         .collectAsStateWithLifecycle()
     val rootAddWorkoutDraftState = rootAddWorkoutViewModel?.uiState
@@ -4744,7 +4763,11 @@ internal fun GymAppRoot(
                                                                 applicationContext,
                                                                 deletedSession.databaseName()
                                                             ).clear()
-                                                            profileCleared && programCleared
+                                                            val remindersCleared = applicationContext.gymApplication
+                                                                .workoutReminders
+                                                                .store
+                                                                .clear(deletedSession.databaseName())
+                                                            profileCleared && programCleared && remindersCleared
                                                         },
                                                         clearTrainingGuidance = {
                                                             applicationContext.gymApplication

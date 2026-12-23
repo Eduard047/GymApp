@@ -96,6 +96,7 @@ struct TrainingSettingsView: View {
                         ))
                     }
                     .id(Self.workoutsPerWeekSectionID)
+                    WorkoutReminderSettingsSection(workoutsPerWeek: profile.workoutsPerWeek)
                 }
                 .padding(.horizontal, GymTheme.screenHorizontalInset)
                 .padding(.top, GymTheme.screenVerticalInset)

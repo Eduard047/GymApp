@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "horizonDays": 28,
+  "defaultHour": 18,
+  "defaultMinute": 0,
+  "weekdayNumbering": "ISO 8601: 1 = Monday, 7 = Sunday",
+  "defaultWeekdaysByWorkoutsPerWeek": {
+    "1": [1],
+    "2": [1, 4],
+    "3": [1, 3, 5],
+    "4": [1, 2, 4, 5],
+    "5": [1, 2, 3, 4, 5],
+    "6": [1, 2, 3, 4, 5, 6],
+    "7": [1, 2, 3, 4, 5, 6, 7]
+  },
+  "cases": [
+    {
+      "name": "three days a week, later today included",
+      "zone": "Europe/Kyiv", "now": "2026-12-23T10:00:00+02:00",
+      "weekdays": [1, 3, 5], "hour": 18, "minute": 0, "trainedToday": false,
+      "count": 12,
+      "first": ["2026-12-23T18:00:00+02:00", "2026-12-25T18:00:00+02:00", "2026-12-28T18:00:00+02:00"],
+      "last": "2027-01-18T18:00:00+02:00"
+    },
+    {
+      "name": "the exact reminder minute is already past",
+      "zone": "Europe/Kyiv", "now": "2026-12-23T18:00:00+02:00",
+      "weekdays": [1, 3, 5], "hour": 18, "minute": 0, "trainedToday": false,
+      "count": 11,
+      "first": ["2026-12-25T18:00:00+02:00", "2026-12-28T18:00:00+02:00"],
+      "last": "2027-01-18T18:00:00+02:00"
+    },
+    {
+      "name": "today is skipped after training",
+      "zone": "Europe/Kyiv", "now": "2026-12-23T10:00:00+02:00",
+      "weekdays": [1, 3, 5], "hour": 18, "minute": 0, "trainedToday": true,
+      "count": 11,
+      "first": ["2026-12-25T18:00:00+02:00"],
+      "last": "2027-01-18T18:00:00+02:00"
+    },
+    {
+      "name": "wall-clock time is kept across the spring clock change",
+      "zone": "Europe/Kyiv", "now": "2027-03-26T12:00:00+02:00",
+      "weekdays": [7], "hour": 9, "minute": 0, "trainedToday": false,
+      "count": 4,
+      "first": ["2027-03-28T09:00:00+03:00", "2027-04-04T09:00:00+03:00"],
+      "last": "2027-04-18T09:00:00+03:00"
+    },
+    {
+      "name": "no weekdays means no reminders",
+      "zone": "Europe/Kyiv", "now": "2026-12-23T10:00:00+02:00",
+      "weekdays": [], "hour": 18, "minute": 0, "trainedToday": false,
+      "count": 0, "first": [], "last": null
+    }
+  ]
+}

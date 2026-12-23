@@ -484,6 +484,15 @@
         <item quantity="one">%1$d\u00A0workout a week</item>
         <item quantity="other">%1$d\u00A0workouts a week</item>
     </plurals>
+    <string name="workout_reminders_title">Workout reminders</string>
+    <string name="workout_reminders_toggle">Remind me to train</string>
+    <string name="workout_reminders_days">Days</string>
+    <string name="workout_reminders_time">Time</string>
+    <string name="workout_reminders_footer">No reminder on a day you have already trained.</string>
+    <string name="workout_reminders_notifications_off">Notifications are off for GymApp.</string>
+    <string name="workout_reminders_open_settings">Open Settings</string>
+    <string name="workout_reminder_notification_title">Workout day</string>
+    <string name="workout_reminder_notification_body">Open the app when you’re ready to start.</string>
     <string name="activation_effort_light">Light</string>
     <string name="activation_effort_normal">Normal</string>
     <string name="activation_effort_hard">Hard</string>

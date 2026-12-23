@@ -70,6 +70,12 @@ final class NativePushAppDelegate: NSObject, UIApplicationDelegate,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         let identifier = notification.request.identifier
+        if WorkoutReminderRouting.isReminder(identifier: identifier, trigger: notification.request.trigger) {
+            completionHandler(WorkoutReminderRouting.presentationOptions(
+                hasActiveWorkout: WorkoutReminderRouting.hasActiveWorkout()
+            ))
+            return
+        }
         guard identifier.hasPrefix(NativePushSystemController.notificationIdentifierPrefix),
               notification.request.content.categoryIdentifier ==
                 NativePushSystemController.categoryIdentifier,
@@ -90,6 +96,14 @@ final class NativePushAppDelegate: NSObject, UIApplicationDelegate,
         if ActiveWorkoutDeepLink.isRestNotification(identifier: response.notification.request.identifier),
            response.actionIdentifier == UNNotificationDefaultActionIdentifier {
             ActiveWorkoutDeepLink.noteNotificationTap()
+            completionHandler()
+            return
+        }
+        if WorkoutReminderRouting.isReminder(
+            identifier: response.notification.request.identifier,
+            trigger: response.notification.request.trigger
+        ), response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            WorkoutReminderRouting.noteTap()
             completionHandler()
             return
         }

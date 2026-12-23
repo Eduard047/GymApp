@@ -40,7 +40,7 @@ internal fun trainingProfileAccountKey(session: AccountSession?): String? {
     return trainingProfileAccountKey(stableIdentity)
 }
 
-private fun trainingProfileAccountKey(stableIdentity: String): String {
+internal fun trainingProfileAccountKey(stableIdentity: String): String {
     val identityBytes = stableIdentity.toByteArray(Charsets.UTF_8)
     require(identityBytes.isNotEmpty() && identityBytes.size <= 512)
     require(stableIdentity.none(Char::isISOControl))

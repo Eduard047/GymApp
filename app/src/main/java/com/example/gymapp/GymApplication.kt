@@ -78,6 +78,9 @@ class GymApplication : Application() {
     internal val toastController = GymToastController()
     internal val pushNavigationInbox = PushNavigationInbox()
     internal val activeWorkoutOpenInbox = com.example.gymapp.service.ActiveWorkoutOpenInbox()
+    internal val workoutReminders: com.example.gymapp.service.WorkoutReminderController by lazy {
+        com.example.gymapp.service.WorkoutReminderController(this, applicationScope)
+    }
     internal val pushManager: AndroidPushManager by lazy {
         AndroidPushManager(this, cloudAuthManager, pushNavigationInbox)
     }
@@ -91,6 +94,7 @@ class GymApplication : Application() {
         val timerController = restTimerController
         val garminManager = garminSyncManager
         val nativePushManager = pushManager
+        val reminders = workoutReminders
         val pendingAccountDeletions = cloudAccountDeletionJournal.pending()
         val pendingLocalProfileDeletion = authManager.pendingLocalProfileDeletion()
         applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -148,7 +152,8 @@ class GymApplication : Application() {
                                 this@GymApplication,
                                 record.databaseName
                             ).clear()
-                            profileCleared && guidanceCleared && programCleared
+                            val remindersCleared = reminders.store.clear(record.databaseName)
+                            profileCleared && guidanceCleared && programCleared && remindersCleared
                         },
                         clearSyncStatus = { syncStatusStore.clear(record.userId) },
                         clearCustomMedia = {
@@ -195,6 +200,7 @@ class GymApplication : Application() {
                 clearPendingLocalProfileDeletion(record)
             }
         }
+        runGuarded("workout reminders") { reminders.start() }
         garminManager.initialize()
         phoneWearSyncManager.initialize()
         nativePushManager.initialize()
@@ -265,7 +271,8 @@ class GymApplication : Application() {
         clearTrainingProfile = { owner ->
             val profileCleared = trainingProfileManager.clearAccountByDatabaseName(owner)
             val programCleared = com.example.gymapp.util.TrainingProgramStore(this, owner).clear()
-            profileCleared && programCleared
+            val remindersCleared = workoutReminders.store.clear(owner)
+            profileCleared && programCleared && remindersCleared
         },
         clearTrainingGuidance = trainingGuidanceManager::clearAccountByDatabaseName,
         clearCustomMedia = { owner -> ExerciseMediaStore.clearOwner(this, owner) },

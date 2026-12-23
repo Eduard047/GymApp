@@ -856,6 +856,7 @@ private struct MainTabShell: View {
             openPendingPushRouteIfNeeded()
             openActiveWorkoutFromNotificationTapIfNeeded()
             openRequestedActiveWorkoutIfNeeded()
+            openTodayFromReminderTapIfNeeded()
             if activeWorkoutStore.recoveryMessage != nil {
                 appState.show(
                     message: gymText(
@@ -939,6 +940,9 @@ private struct MainTabShell: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: ActiveWorkoutDeepLink.notificationTapRequested)) { _ in
             openActiveWorkoutFromNotificationTapIfNeeded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: WorkoutReminderRouting.tapRequested)) { _ in
+            openTodayFromReminderTapIfNeeded()
         }
         .onReceive(NotificationCenter.default.publisher(for: StartWorkoutShortcut.requestedNotification)) { _ in
             openRequestedStartWorkoutShortcutIfNeeded()
@@ -1330,6 +1334,14 @@ private struct MainTabShell: View {
         guard ActiveWorkoutDeepLink.takeNotificationTap() else { return }
         appState.requestActiveWorkoutOpen()
         openRequestedActiveWorkoutIfNeeded()
+    }
+
+    /// Workout reminder tap: Today. An active workout keeps its usual resume entry there.
+    private func openTodayFromReminderTapIfNeeded() {
+        guard WorkoutReminderRouting.takeTap() else { return }
+        yieldTutorialToExternalNavigation()
+        workoutPath.removeAll()
+        selectedTab = .workouts
     }
 
     /// Live Activity / Dynamic Island tap: show the active workout if one exists.

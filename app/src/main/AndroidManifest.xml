@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Workout reminders are local alarms; they are set again after a reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Voice workout dictation: on-device recognition only, requested at first use. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Health Connect, read-only: gym workouts, their heart rate and calories from any watch brand.
@@ -159,6 +161,24 @@
         <receiver
             android:name=".service.ActiveWorkoutNotificationReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".service.WorkoutReminderAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Not exported: the system still delivers these broadcasts. Disabled until the active
+             owner turns reminders on, so nobody else has the app started at boot. -->
+        <receiver
+            android:name=".service.WorkoutReminderRescheduleReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".push.GymFirebaseMessagingService"

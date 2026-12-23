@@ -98,6 +98,21 @@ internal class ActiveWorkoutOpenInbox {
 
     fun clear() {
         mutablePending.value = null
+        mutableToday.value = null
+    }
+
+    private val nextTodayId = AtomicLong(0L)
+    private val mutableToday = MutableStateFlow<Long?>(null)
+
+    /** A tapped workout reminder asking for the Today screen. */
+    val todayPending: StateFlow<Long?> = mutableToday.asStateFlow()
+
+    fun requestToday() {
+        mutableToday.value = nextTodayId.incrementAndGet()
+    }
+
+    fun consumeToday(id: Long) {
+        if (mutableToday.value == id) mutableToday.value = null
     }
 
     private val nextShortcutId = AtomicLong(0L)
