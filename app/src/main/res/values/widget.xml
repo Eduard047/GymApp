@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_text">#FF000000</color>
+    <color name="widget_text_muted">#FF666669</color>
+    <color name="widget_accent_text">#FF0062CC</color>
+    <!-- The dots of Today's week strip; the empty one is darker to read on the widget surface. -->
+    <color name="widget_dot_trained">#FF1C7430</color>
+    <color name="widget_dot_empty">#FFD1D1D6</color>
+    <color name="widget_capsule">#FF007AFF</color>
+    <dimen name="widget_corner_radius">22dp</dimen>
+</resources>

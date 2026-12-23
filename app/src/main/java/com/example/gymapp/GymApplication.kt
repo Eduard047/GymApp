@@ -81,6 +81,9 @@ class GymApplication : Application() {
     internal val workoutReminders: com.example.gymapp.service.WorkoutReminderController by lazy {
         com.example.gymapp.service.WorkoutReminderController(this, applicationScope)
     }
+    internal val homeWidget: com.example.gymapp.widget.HomeWidgetController by lazy {
+        com.example.gymapp.widget.HomeWidgetController(this, applicationScope)
+    }
     internal val pushManager: AndroidPushManager by lazy {
         AndroidPushManager(this, cloudAuthManager, pushNavigationInbox)
     }
@@ -153,7 +156,9 @@ class GymApplication : Application() {
                                 record.databaseName
                             ).clear()
                             val remindersCleared = reminders.store.clear(record.databaseName)
-                            profileCleared && guidanceCleared && programCleared && remindersCleared
+                            val widgetCleared = homeWidget.eraseOwner(record.databaseName)
+                            profileCleared && guidanceCleared && programCleared && remindersCleared &&
+                                widgetCleared
                         },
                         clearSyncStatus = { syncStatusStore.clear(record.userId) },
                         clearCustomMedia = {
@@ -201,6 +206,8 @@ class GymApplication : Application() {
             }
         }
         runGuarded("workout reminders") { reminders.start() }
+        // After the account collector above: the training profile has switched before this runs.
+        runGuarded("home widget") { homeWidget.start() }
         garminManager.initialize()
         phoneWearSyncManager.initialize()
         nativePushManager.initialize()
@@ -272,7 +279,8 @@ class GymApplication : Application() {
             val profileCleared = trainingProfileManager.clearAccountByDatabaseName(owner)
             val programCleared = com.example.gymapp.util.TrainingProgramStore(this, owner).clear()
             val remindersCleared = workoutReminders.store.clear(owner)
-            profileCleared && programCleared && remindersCleared
+            val widgetCleared = homeWidget.eraseOwner(owner)
+            profileCleared && programCleared && remindersCleared && widgetCleared
         },
         clearTrainingGuidance = trainingGuidanceManager::clearAccountByDatabaseName,
         clearCustomMedia = { owner -> ExerciseMediaStore.clearOwner(this, owner) },

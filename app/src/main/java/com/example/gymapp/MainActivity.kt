@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         currentDayReceiver = CurrentDaySignal.register(this)
         (application as GymApplication).workoutReminders.onActivityStarted()
+        (application as GymApplication).homeWidget.invalidate()
     }
 
     override fun onStop() {

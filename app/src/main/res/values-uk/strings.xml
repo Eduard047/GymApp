@@ -2104,4 +2104,16 @@
     <string name="health_data_caption">Samsung, Xiaomi, Huawei, Amazfit, Polar, Fitbit та інші годинники — через Health Connect.</string>
     <string name="health_import_rationale_title">Як GymApp використовує дані про здоров’я</string>
     <string name="health_import_rationale_body">GymApp читає ваші тренування в залі, пульс і калорії з Health Connect лише після того, як ви його підключите, щоб додати тренування, записані вашим годинником. Він ніколи не записує дані в Health Connect і не використовує їх для реклами.</string>
+    <!-- Home-screen widget -->
+    <string name="widget_home_name">Тренування</string>
+    <string name="widget_home_description">Цей тиждень і наступне тренування.</string>
+    <string name="widget_home_this_week">Цього тижня</string>
+    <string name="widget_home_count">%1$d з %2$d</string>
+    <string name="widget_home_next">Далі</string>
+    <string name="widget_home_start">Почати тренування</string>
+    <string name="widget_home_active">Тренування триває</string>
+    <string name="widget_home_continue">Продовжити</string>
+    <string name="widget_home_signed_out">Відкрийте GymApp, щоб побачити свій тиждень.</string>
+    <string name="widget_home_recovery">План відновлення</string>
+    <string name="widget_home_preview_count">2 з 4</string>
 </resources>

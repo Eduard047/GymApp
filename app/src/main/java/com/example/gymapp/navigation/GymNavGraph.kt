@@ -75,7 +75,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gymapp.widget.homeWidgetTitleKey
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -3118,6 +3120,36 @@ internal fun GymAppRoot(
                                     addWorkoutDraftUiState.note.isNotBlank(),
                                 hasLiveTarget = hasSavedLiveWorkoutDraftTarget
                             )
+                            // The widget names the next workout exactly as this card does.
+                            LifecycleResumeEffect(
+                                authState.session,
+                                uiState.isLoading,
+                                uiState.todayPlan,
+                                uiState.hasCompletedWorkoutToday,
+                                uiState.showFirstWorkoutActivation,
+                                uiState.weeklyTrainingSummary.days,
+                                hasRetainedWorkoutDraft
+                            ) {
+                                if (!uiState.isLoading && uiState.loadError == null) {
+                                    // The first-workout card stands in for the main card and names none.
+                                    val firstWorkoutCard =
+                                        uiState.showFirstWorkoutActivation && activeWorkout == null
+                                    application.homeWidget.publishTodayTitle(
+                                        authState.session,
+                                        if (firstWorkoutCard) {
+                                            null
+                                        } else {
+                                            homeWidgetTitleKey(
+                                                hasCompletedToday = uiState.hasCompletedWorkoutToday,
+                                                decision = uiState.todayPlan?.rhythm?.decision,
+                                                focus = uiState.todayPlan?.focus,
+                                                continuesSavedPlan = hasRetainedWorkoutDraft
+                                            )
+                                        }
+                                    )
+                                }
+                                onPauseOrDispose {}
+                            }
                             // Ignores repeat taps while a direct start is still running, so an
                             // Unavailable result cannot repeat into the editor twice.
                             var repeatLastWorkoutInFlight by remember { mutableStateOf(false) }
@@ -4767,7 +4799,11 @@ internal fun GymAppRoot(
                                                                 .workoutReminders
                                                                 .store
                                                                 .clear(deletedSession.databaseName())
-                                                            profileCleared && programCleared && remindersCleared
+                                                            val widgetCleared = applicationContext.gymApplication
+                                                                .homeWidget
+                                                                .eraseOwner(deletedSession.databaseName())
+                                                            profileCleared && programCleared && remindersCleared &&
+                                                                widgetCleared
                                                         },
                                                         clearTrainingGuidance = {
                                                             applicationContext.gymApplication

@@ -1992,4 +1992,16 @@
     <string name="health_data_caption">Samsung, Xiaomi, Huawei, Amazfit, Polar, Fitbit and other watches — through Health Connect.</string>
     <string name="health_import_rationale_title">How GymApp uses health data</string>
     <string name="health_import_rationale_body">GymApp reads your gym workouts, heart rate and calories from Health Connect only after you connect it, to add workouts recorded by your watch. It never writes to Health Connect and never uses this data for ads.</string>
+    <!-- Home-screen widget -->
+    <string name="widget_home_name">Workouts</string>
+    <string name="widget_home_description">This week and your next workout.</string>
+    <string name="widget_home_this_week">This week</string>
+    <string name="widget_home_count">%1$d of %2$d</string>
+    <string name="widget_home_next">Next</string>
+    <string name="widget_home_start">Start a workout</string>
+    <string name="widget_home_active">Workout in progress</string>
+    <string name="widget_home_continue">Continue</string>
+    <string name="widget_home_signed_out">Open GymApp to see your week.</string>
+    <string name="widget_home_recovery">Recovery plan</string>
+    <string name="widget_home_preview_count">2 of 4</string>
 </resources>

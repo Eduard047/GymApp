@@ -166,7 +166,9 @@ import com.example.gymapp.ui.viewmodel.TrainingRecommendationUiModel
 import com.example.gymapp.ui.viewmodel.ExerciseInputState
 import com.example.gymapp.ui.viewmodel.TodayPlanUiModel
 import com.example.gymapp.ui.viewmodel.estimateWorkoutMinutes
+import com.example.gymapp.ui.viewmodel.TodayCardTitle
 import com.example.gymapp.ui.viewmodel.TodayHeroMetricsUiModel
+import com.example.gymapp.ui.viewmodel.todayCardTitle
 import com.example.gymapp.ui.viewmodel.WeeklyTrainingSummaryUiModel
 import com.example.gymapp.ui.viewmodel.WorkoutListUiState
 import com.example.gymapp.util.DateTimeUtils
@@ -707,18 +709,31 @@ private fun FocusLens(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = when {
-                            activeWorkoutFocus != null -> activeWorkoutFocus.exerciseName
+                        text = if (activeWorkoutFocus != null) {
+                            activeWorkoutFocus.exerciseName
                                 ?.let { localizedExerciseName(it) }
                                 ?: stringResource(R.string.today_focus_next_exercise)
-                            hasCompletedToday -> stringResource(R.string.today_workout_completed)
-                            todayPlan?.rhythm?.decision == WeeklyTrainingDecision.Rest ->
-                                stringResource(R.string.today_rest)
-                            todayPlan?.rhythm?.decision == WeeklyTrainingDecision.Recovery ->
-                                stringResource(R.string.smart_effort_recovery)
-                            todayPlan != null -> stringResource(todayPlan.focus.labelResource())
-                            shouldContinueRetainedPlan -> stringResource(R.string.title_workout_plan)
-                            else -> stringResource(R.string.action_start_workout)
+                        } else {
+                            when (
+                                val title = todayCardTitle(
+                                    hasCompletedToday = hasCompletedToday,
+                                    decision = todayPlan?.rhythm?.decision,
+                                    focus = todayPlan?.focus,
+                                    continuesSavedPlan = shouldContinueRetainedPlan
+                                )
+                            ) {
+                                TodayCardTitle.Completed ->
+                                    stringResource(R.string.today_workout_completed)
+                                TodayCardTitle.Rest -> stringResource(R.string.today_rest)
+                                TodayCardTitle.Recovery ->
+                                    stringResource(R.string.widget_home_recovery)
+                                is TodayCardTitle.Focus ->
+                                    stringResource(title.focus.labelResource())
+                                TodayCardTitle.SavedPlan ->
+                                    stringResource(R.string.title_workout_plan)
+                                TodayCardTitle.Start ->
+                                    stringResource(R.string.action_start_workout)
+                            }
                         },
                         style = if (hasCompletedToday || hasActiveWorkout) {
                             MaterialTheme.typography.headlineMedium
@@ -2364,7 +2379,7 @@ private fun <T> ActivationChoiceRow(
     }
 }
 
-private fun SmartWorkoutFocus.labelResource(): Int = when (this) {
+internal fun SmartWorkoutFocus.labelResource(): Int = when (this) {
     SmartWorkoutFocus.Upper -> R.string.smart_focus_upper
     SmartWorkoutFocus.Lower -> R.string.smart_focus_lower
     SmartWorkoutFocus.Push -> R.string.smart_focus_push

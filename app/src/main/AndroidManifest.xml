@@ -166,6 +166,32 @@
             android:name=".service.WorkoutReminderAlarmReceiver"
             android:exported="false" />
 
+        <!-- Home-screen widget. Not exported: the system still delivers widget updates. -->
+        <receiver
+            android:name=".widget.HomeWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_home_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_info" />
+        </receiver>
+
+        <!-- Midnight redraw and clock, zone and language changes. Enabled only while a widget
+             is placed, so nobody else has the app started for it. -->
+        <receiver
+            android:name=".widget.HomeWidgetRedrawReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Not exported: the system still delivers these broadcasts. Disabled until the active
              owner turns reminders on, so nobody else has the app started at boot. -->
         <receiver
