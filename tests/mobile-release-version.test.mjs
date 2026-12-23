@@ -4,7 +4,7 @@ import test from "node:test";
 
 const expected = Object.freeze({
   marketingVersion: "4.5.0",
-  androidVersionCode: "2000511936",
+  androidVersionCode: "2000513926",
   iosMarketingVersion: "4.5.0",
   iosBuildNumber: "58",
   garminVersion: "4.2.4",
