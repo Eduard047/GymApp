@@ -13923,7 +13923,7 @@ final class CoreParityTests: XCTestCase {
         XCTAssertTrue(source.contains("\"Цього тижня\""))
         XCTAssertTrue(source.contains("\"На этой неделе\""))
         XCTAssertTrue(source.contains("private var completedTodayHeader: some View"))
-        XCTAssertTrue(source.contains("\"Workout complete\""))
+        XCTAssertTrue(source.contains("Text(HomeWidgetText.workoutComplete(languageCode))"))
         XCTAssertFalse(source.contains("Today's work is saved in your history."))
         XCTAssertFalse(source.contains("Сегодняшняя тренировка сохранена в истории."))
         XCTAssertFalse(source.contains("Сьогоднішнє тренування збережено в історії."))

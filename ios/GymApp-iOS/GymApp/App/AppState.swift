@@ -102,6 +102,10 @@ final class AppState: ObservableObject {
     let workoutReminders: WorkoutReminderScheduler
     private var workoutReminderSubscription: AnyCancellable?
     private var workoutReminderClockSubscription: AnyCancellable?
+    /// The home-screen widget's snapshot of the active account only.
+    let homeWidget: HomeWidgetPublisher
+    private var homeWidgetSubscription: AnyCancellable?
+    private var homeWidgetSettingsSubscription: AnyCancellable?
     let cloudSync: CloudSyncService
     let garminCloud: GarminCloudService
     let garminPhoneSync: GarminPhoneSyncService
@@ -244,6 +248,7 @@ final class AppState: ObservableObject {
         garminBindingStore: GarminDeviceBindingStore = GarminDeviceBindingStore(),
         restTimers: RestTimerManager? = nil,
         workoutReminders: WorkoutReminderScheduler? = nil,
+        homeWidget: HomeWidgetPublisher? = nil,
         appleAdsAttribution: AppleAdsAttributionService? = nil
     ) throws {
         self.auth = auth
@@ -265,6 +270,10 @@ final class AppState: ObservableObject {
 
         self.restTimers = restTimers ?? RestTimerManager()
         self.workoutReminders = workoutReminders ?? WorkoutReminderScheduler()
+        self.homeWidget = homeWidget ?? HomeWidgetPublisher(defaults: defaults)
+        if hadPendingDeletion {
+            self.homeWidget.eraseOwner(language: gymCurrentLanguageCode(defaults: defaults))
+        }
         let initialRestTimerOwnerFingerprint = auth.session.map {
             RestTimerManager.ownerFingerprint(for: $0.storageKey)
         }
@@ -323,6 +332,7 @@ final class AppState: ObservableObject {
         bindLiveActivityController(accountBound: false)
         observeLiveActivityLanguage()
         observeWorkoutReminderClock()
+        observeHomeWidgetSettings()
         WorkoutReminderRouting.hasActiveWorkout = { [weak self] in
             self?.activeWorkoutStore.draft != nil
         }
@@ -728,6 +738,8 @@ final class AppState: ObservableObject {
         liveActivityController.endAllForAccountTransition()
         workoutReminderSubscription = nil
         workoutReminders.cancelAll()
+        homeWidgetSubscription = nil
+        homeWidget.eraseOwner(language: gymCurrentLanguageCode(defaults: defaults))
     }
 
     private func prepareAccount(
@@ -2926,6 +2938,7 @@ final class AppState: ObservableObject {
     func handleAppDidBecomeActive() {
         liveActivityController.adoptRunningActivities(draft: activeWorkoutStore.draft)
         refreshWorkoutReminders()
+        refreshHomeWidget()
         resumeCloudSyncIfNeeded()
         let healthImport = healthImport
         Task { await healthImport.autoImportIfDue() }
@@ -3196,8 +3209,92 @@ final class AppState: ObservableObject {
         .sink { [weak self] _ in
             MainActor.assumeIsolated {
                 _ = self?.refreshWorkoutReminders()
+                _ = self?.refreshHomeWidget()
             }
         }
+    }
+
+    // MARK: Home-screen widget
+
+    @discardableResult
+    func refreshHomeWidget() -> Task<Void, Never> {
+        homeWidget.schedule { [weak self] in self?.homeWidgetSnapshot() }
+    }
+
+    /// Nil while an account is still being opened: `publish` runs this again once it is known.
+    func homeWidgetSnapshot(now: Date = Date()) -> HomeWidgetSnapshot? {
+        let language = gymCurrentLanguageCode(defaults: defaults)
+        guard auth.session != nil else { return HomeWidgetSnapshot(language: language, week: nil) }
+        guard let owner = activeAccountStorageKey,
+              auth.session?.storageKey == owner,
+              workoutStore.accountStorageKey == owner,
+              activeWorkoutStore.accountStorageKey == owner else { return nil }
+        // The same week calculation and target as Today's weekly card.
+        let calendar = HomeWidgetCalendar.gregorian()
+        let summary = WeeklyTrainingSummary(sessions: workoutStore.workoutSummaries, now: now, calendar: calendar)
+        let today = HomeWidgetCalendar.epochDay(for: now)
+        let report = homeWidget.title(accountStorageKey: owner)
+        let title = HomeWidgetSnapshot.cappedTitle(report?.title?.text(languageCode: language))
+        return HomeWidgetSnapshot(language: language, week: .init(
+            trainedEpochDays: summary.completedTrainingDays.sorted(),
+            weeklyTarget: TrainingProfileStore(defaults: defaults).load(accountStorageKey: owner).workoutsPerWeek,
+            nextTitle: title,
+            active: activeWorkoutStore.draft != nil,
+            savedEpochDay: title == nil ? today : report?.epochDay ?? today,
+            titleTodayOnly: title != nil && report?.title?.isTodayOnly == true
+        ))
+    }
+
+    /// Today reports the name on its main card; it is not computed a second time here.
+    func noteTodayWidgetTitle(_ report: TodayWidgetTitle) {
+        guard report.accountStorageKey == activeAccountStorageKey else { return }
+        homeWidget.noteTitle(report)
+        refreshHomeWidget()
+    }
+
+    /// The widget's tap on anything but a running workout: Today, the reminder tap's route.
+    func handleHomeWidgetURL(_ url: URL) -> Bool {
+        guard HomeWidgetDeepLink.isTodayURL(url) else { return false }
+        WorkoutReminderRouting.noteTap()
+        return true
+    }
+
+    /// Workouts saved, deleted or imported, and a workout started, discarded or finished.
+    private func observeHomeWidgetInputs() {
+        homeWidgetSubscription = Publishers.CombineLatest(
+            workoutStore.$workouts,
+            activeWorkoutStore.$draft.map { $0 != nil }.removeDuplicates()
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                _ = self?.refreshHomeWidget()
+            }
+        }
+    }
+
+    /// The in-app language and the weekly target both live in defaults.
+    private func observeHomeWidgetSettings() {
+        var last = homeWidgetSettingsKey()
+        homeWidgetSettingsSubscription = NotificationCenter.default
+            .publisher(for: UserDefaults.didChangeNotification, object: defaults)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let key = self.homeWidgetSettingsKey()
+                    guard key != last else { return }
+                    last = key
+                    self.refreshHomeWidget()
+                }
+            }
+    }
+
+    private func homeWidgetSettingsKey() -> String {
+        let target = activeAccountStorageKey.map {
+            TrainingProfileStore(defaults: defaults).load(accountStorageKey: $0).workoutsPerWeek
+        }
+        return "\(gymCurrentLanguageCode(defaults: defaults))|\(target ?? 0)"
     }
 
     private func observeStore() {
@@ -3886,6 +3983,7 @@ final class AppState: ObservableObject {
         bindLiveActivityController()
         activeAccountStorageKey = activeStorageKey
         observeWorkoutReminderInputs()
+        observeHomeWidgetInputs()
     }
 
     private static func finishPendingDeletionCleanupIfNeeded(

@@ -7,7 +7,7 @@ import WidgetKit
 /// shared with `GymTheme`) because the widget extension needs a tiny,
 /// dependency-free color set and `GymTheme` pulls in app-only helpers. Keep in
 /// sync with `ios/GymApp-iOS/GymApp/UI/Theme/GymTheme.swift`.
-private enum LiveActivityColor {
+enum LiveActivityColor {
     /// `tonal-hero` background of the lock-screen card.
     static let surface = adaptive(light: 0xFFFFFF, dark: 0x1C1C1E)
     /// `hairline-hero`: card border and progress track.

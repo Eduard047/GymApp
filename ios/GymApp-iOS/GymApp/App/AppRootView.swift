@@ -2039,6 +2039,7 @@ private struct MainTabShell: View {
                 onOpenFriends: { openProfileFocus(.friends) },
                 onOpenInvites: { openProfileFocus(.liveWorkouts) },
                 onOpenAccount: { selectedTab = .profile },
+                onTodayTitleChange: { appState.noteTodayWidgetTitle($0) },
                 tracksTutorialPrimaryActionFrame: appTutorialShouldMeasurePrimaryAction(
                     target: currentTutorialStep?.target
                 ),

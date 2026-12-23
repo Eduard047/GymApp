@@ -184,7 +184,7 @@ test("Today hero has the same ordered concise metrics on both native clients", (
   assert.match(iosToday, /maximumTodayHeroVolume = 1_000_000_000_000_000\.0/);
 });
 
-test("Today completion and unified training history have one local-calendar contract", () => {
+test("Today completion and unified training history have one local-calendar contract", async () => {
   assert.deepEqual(contract.todayState.precedence, [
     "activeWorkout", "completedToday", "restOrRecovery", "recommendedPlan"
   ]);
@@ -224,6 +224,9 @@ test("Today completion and unified training history have one local-calendar cont
     contract.trainingHistory.metricValueStyle,
     "localizedWholeNumberWithoutRepeatedUnitSuffix"
   );
+  // Today and the home-screen widget share the completed title.
+  const iosSharedText = await readFile("ios/GymApp-iOS/GymAppShared/HomeWidgetSnapshot.swift", "utf8");
+  assert.match(iosToday, /Text\(HomeWidgetText\.workoutComplete\(languageCode\)\)/);
   for (const copy of [
     contract.todayState.completedTodayCopy.title,
     contract.todayState.completedTodayCopy.body,
@@ -235,9 +238,9 @@ test("Today completion and unified training history have one local-calendar cont
       assert.ok(androidEnglish.includes(copy.en), `Android EN is missing ${copy.en}`);
       assert.ok(androidUkrainian.includes(copy.uk), `Android UK is missing ${copy.uk}`);
       assert.ok(androidRussian.includes(copy.ru), `Android RU is missing ${copy.ru}`);
-      assert.ok(iosToday.includes(copy.en), `iOS EN is missing ${copy.en}`);
-      assert.ok(iosToday.includes(copy.uk), `iOS UK is missing ${copy.uk}`);
-      assert.ok(iosToday.includes(copy.ru), `iOS RU is missing ${copy.ru}`);
+      assert.ok(iosSharedText.includes(copy.en), `iOS EN is missing ${copy.en}`);
+      assert.ok(iosSharedText.includes(copy.uk), `iOS UK is missing ${copy.uk}`);
+      assert.ok(iosSharedText.includes(copy.ru), `iOS RU is missing ${copy.ru}`);
     }
     assert.ok(pwaApp.includes(copy.en), `PWA EN is missing ${copy.en}`);
     assert.ok(pwaApp.includes(copy.uk), `PWA UK is missing ${copy.uk}`);

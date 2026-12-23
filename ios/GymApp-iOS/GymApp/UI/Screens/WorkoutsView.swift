@@ -653,6 +653,7 @@ public struct WorkoutsView: View {
     private let onOpenFriends: () -> Void
     private let onOpenInvites: () -> Void
     private let onOpenAccount: () -> Void
+    private let onTodayTitleChange: (TodayWidgetTitle) -> Void
 
     init(
         store: WorkoutStore,
@@ -674,6 +675,7 @@ public struct WorkoutsView: View {
         onOpenFriends: @escaping () -> Void = {},
         onOpenInvites: @escaping () -> Void = {},
         onOpenAccount: @escaping () -> Void = {},
+        onTodayTitleChange: @escaping (TodayWidgetTitle) -> Void = { _ in },
         tracksTutorialPrimaryActionFrame: Bool = false,
         onTutorialPrimaryActionFrameChange: @escaping @MainActor (CGRect?) -> Void = { _ in },
         onOpenWorkout: @escaping (UUID) -> Void,
@@ -698,6 +700,7 @@ public struct WorkoutsView: View {
         self.onOpenFriends = onOpenFriends
         self.onOpenInvites = onOpenInvites
         self.onOpenAccount = onOpenAccount
+        self.onTodayTitleChange = onTodayTitleChange
         self.tracksTutorialPrimaryActionFrame = tracksTutorialPrimaryActionFrame
         self.onTutorialPrimaryActionFrameChange = onTutorialPrimaryActionFrameChange
         self.onOpenWorkout = onOpenWorkout
@@ -780,6 +783,9 @@ public struct WorkoutsView: View {
         .sheet(isPresented: $showsFriendPicker) {
             friendPickerSheet
                 .gymSheetPresentation()
+        }
+        .onChange(of: todayWidgetTitle, initial: true) { _, report in
+            if let report { onTodayTitleChange(report) }
         }
         .onAppear { referenceDate = Date() }
         .onReceive(store.objectWillChange) { _ in referenceDate = Date() }
@@ -1180,27 +1186,34 @@ public struct WorkoutsView: View {
         guidance: WeeklyTrainingGuidance,
         plan: SmartWorkoutPlan?
     ) -> String {
-        if guidance.decision == .rest {
-            return gymText(
-                "Rest today",
-                "Сьогодні відпочинок",
-                "Сегодня отдых",
+        TodayNextTitle(decision: guidance.decision, focus: plan?.focus)?
+            .text(languageCode: languageCode)
+            ?? gymText(
+                "Start workout",
+                "Почати тренування",
+                "Начать тренировку",
                 languageCode: languageCode
             )
+    }
+
+    /// What the main card names right now, for the home-screen widget. Nil while a workout
+    /// runs (the card shows the next set, so the last name is kept).
+    private var todayWidgetTitle: TodayWidgetTitle? {
+        guard activeWorkoutDraft == nil else { return nil }
+        var title: TodayNextTitle?
+        if !store.workoutSummaries.isEmpty || activationDismissed {
+            let projection = todayProjection
+            if !projection.weeklySummary.hasCompletedWorkoutToday(now: referenceDate, calendar: calendar) {
+                title = TodayNextTitle(
+                    decision: projection.weeklyGuidance.decision,
+                    focus: projection.launchSeed?.plan.focus
+                )
+            }
         }
-        if guidance.decision == .recovery {
-            return gymText(
-                "Recovery plan",
-                "План відновлення",
-                "План восстановления",
-                languageCode: languageCode
-            )
-        }
-        return plan?.focus.displayName ?? gymText(
-            "Start workout",
-            "Почати тренування",
-            "Начать тренировку",
-            languageCode: languageCode
+        return TodayWidgetTitle(
+            accountStorageKey: store.accountStorageKey,
+            title: title,
+            epochDay: HomeWidgetCalendar.epochDay(for: referenceDate)
         )
     }
 
@@ -1388,10 +1401,7 @@ public struct WorkoutsView: View {
 
     @ViewBuilder
     private var completedTodayHeader: some View {
-        Text(gymText(
-            "Workout complete", "Тренування завершено", "Тренировка завершена",
-            languageCode: languageCode
-        ))
+        Text(HomeWidgetText.workoutComplete(languageCode))
         .font(.title2.bold())
         .foregroundStyle(GymTheme.onHero)
         .fixedSize(horizontal: false, vertical: true)

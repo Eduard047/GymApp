@@ -396,19 +396,60 @@ public extension TrainingProfile {
 
 public extension SmartWorkoutFocus {
     var displayName: String {
+        displayName(languageCode: gymCurrentLanguageCode())
+    }
+
+    func displayName(languageCode: String) -> String {
         switch self {
         case .upper:
-            gymText("Upper body", "Верх тіла", "Верх тела", languageCode: gymCurrentLanguageCode())
+            gymText("Upper body", "Верх тіла", "Верх тела", languageCode: languageCode)
         case .lower:
-            gymText("Lower body", "Низ тіла", "Низ тела", languageCode: gymCurrentLanguageCode())
+            gymText("Lower body", "Низ тіла", "Низ тела", languageCode: languageCode)
         case .push:
-            gymText("Push", "Жимові", "Жимовые", languageCode: gymCurrentLanguageCode())
+            gymText("Push", "Жимові", "Жимовые", languageCode: languageCode)
         case .pull:
-            gymText("Pull", "Тягові", "Тяговые", languageCode: gymCurrentLanguageCode())
+            gymText("Pull", "Тягові", "Тяговые", languageCode: languageCode)
         case .legs:
-            gymText("Legs", "Ноги", "Ноги", languageCode: gymCurrentLanguageCode())
+            gymText("Legs", "Ноги", "Ноги", languageCode: languageCode)
         case .fullBody:
-            gymText("Full body", "Усе тіло", "Всё тело", languageCode: gymCurrentLanguageCode())
+            gymText("Full body", "Усе тіло", "Всё тело", languageCode: languageCode)
+        }
+    }
+}
+
+/// The workout name on Today's main card; the home-screen widget shows the same one.
+enum TodayNextTitle: Codable, Equatable {
+    case rest
+    case recovery
+    case focus(SmartWorkoutFocus)
+
+    /// Nil when there is nothing to name (a training day without a plan).
+    init?(decision: WeeklyTrainingDecision, focus: SmartWorkoutFocus?) {
+        switch decision {
+        case .rest: self = .rest
+        case .recovery: self = .recovery
+        case .train:
+            guard let focus else { return nil }
+            self = .focus(focus)
+        }
+    }
+
+    /// Rest and recovery speak about today only; a workout name stays true for days.
+    var isTodayOnly: Bool {
+        switch self {
+        case .rest, .recovery: true
+        case .focus: false
+        }
+    }
+
+    func text(languageCode: String) -> String {
+        switch self {
+        case .rest:
+            gymText("Rest today", "Сьогодні відпочинок", "Сегодня отдых", languageCode: languageCode)
+        case .recovery:
+            gymText("Recovery plan", "План відновлення", "План восстановления", languageCode: languageCode)
+        case .focus(let focus):
+            focus.displayName(languageCode: languageCode)
         }
     }
 }

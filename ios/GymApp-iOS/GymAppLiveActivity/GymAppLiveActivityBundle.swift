@@ -5,5 +5,6 @@ import WidgetKit
 struct GymAppLiveActivityBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivityWidget()
+        GymAppHomeWidget()
     }
 }

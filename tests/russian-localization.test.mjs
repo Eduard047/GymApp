@@ -324,7 +324,10 @@ test("runtime language switches invalidate cached labels on every client", async
   assert.match(iosWorkouts, /"Начать"/);
   assert.match(iosWorkouts, /"Редактировать план"/);
   assert.doesNotMatch(iosWorkouts, /"Начать рекомендованное"/);
-  assert.match(iosWorkouts, /"Сегодня отдых"/);
+  // The title lives beside the plan names; Today and the home-screen widget share it.
+  const iosTodayTitles = await readFile("ios/GymApp-iOS/GymApp/Domain/TrainingGuidance.swift", "utf8");
+  assert.match(iosTodayTitles, /"Сегодня отдых"/);
+  assert.match(iosWorkouts, /TodayNextTitle\(/);
   assert.match(iosProfile, /"Синхронизация тренировок активна\./);
   assert.match(iosProgress, /"Журнал тренировок"/);
   assert.doesNotMatch(iosProgress, /Compare strength, volume, and consistency for each exercise\./);
